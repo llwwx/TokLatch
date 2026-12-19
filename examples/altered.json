@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "label": "altered",
+  "cases": [
+    {
+      "name": "generate",
+      "case_id": "e3dfbcd0a5414286012b4a929a33c1e9d5fcd0848b07bc6980c3a78f33501aab",
+      "text": "<system> be brief <end> <user> hello <end> ",
+      "token_ids": [
+        1,
+        7,
+        8,
+        4,
+        2,
+        5,
+        4
+      ]
+    },
+    {
+      "name": "multi_turn",
+      "case_id": "0cdb983ed32fb6f778d117d41d5dbfe51c2bbd3bcb5fd024d20925011822e637",
+      "text": "<user> hello <end> <assistant> world <end> <user> hello <end> ",
+      "token_ids": [
+        2,
+        5,
+        4,
+        3,
+        6,
+        4,
+        2,
+        5,
+        4
+      ]
+    },
+    {
+      "name": "completed",
+      "case_id": "0f9d369db0b2e4d077f026bc3be8df6461fa15242b63d88db83d0a16d4225225",
+      "text": "<user> hello <end> <assistant> world <end> ",
+      "token_ids": [
+        2,
+        5,
+        4,
+        3,
+        6,
+        4
+      ]
+    },
+    {
+      "name": "tool_schema",
+      "case_id": "86060859d37ac967a339a5bd0497e47b917c93d5e96942fff6595b10a614546e",
+      "text": "<tools> [{\"type\": \"function\", \"function\": {\"name\": \"lookup\", \"description\": \"Look up a demo value\", \"parameters\": {\"type\": \"object\", \"properties\": {}}}}] <end> <user> hello <end> ",
+      "token_ids": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        4,
+        2,
+        5,
+        4
+      ]
+    }
+  ]
+}

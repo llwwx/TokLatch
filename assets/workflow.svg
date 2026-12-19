@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 216" width="920" height="216" role="img" aria-label="TokLatch Architecture Workflow">
+  <defs>
+    <linearGradient id="wfBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0B1120"/>
+      <stop offset="100%" stop-color="#0F172A"/>
+    </linearGradient>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#475569"/>
+    </marker>
+  </defs>
+
+  <rect x="1" y="1" width="918" height="214" rx="14" fill="url(#wfBg)" stroke="#1E293B" stroke-width="1.5"/>
+
+  <!-- Section Title -->
+  <text x="28" y="32" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif" font-size="12" font-weight="700" letter-spacing="1" fill="#64748B">HOW TOKLATCH LOCKS RENDERED MODEL INPUTS</text>
+
+  <!-- Step 1: cases.json -->
+  <g transform="translate(24, 50)">
+    <rect x="0" y="0" width="194" height="142" rx="10" fill="#111C2E" stroke="#26354D" stroke-width="1.2"/>
+    <rect x="12" y="12" width="24" height="20" rx="5" fill="#0C2D48"/>
+    <text x="24" y="26" text-anchor="middle" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="11" font-weight="700" fill="#38BDF8">01</text>
+    <text x="44" y="26" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif" font-size="13.5" font-weight="700" fill="#F8FAFC">Input Suite</text>
+    <text x="14" y="50" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="11.5" fill="#7DD3FC">cases.json</text>
+    <text x="14" y="72" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif" font-size="12" fill="#94A3B8">• messages[] (roles)</text>
+    <text x="14" y="91" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif" font-size="12" fill="#94A3B8">• tools[] JSON schema</text>
+    <text x="14" y="110" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif" font-size="12" fill="#94A3B8">• add_generation_prompt</text>
+    <text x="14" y="130" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="10.5" fill="#64748B">→ SHA-256 case_id</text>
+  </g>
+
+  <line x1="222" y1="121" x2="246" y2="121" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+  <!-- Step 2: Capture / Adapter -->
+  <g transform="translate(252, 50)">
+    <rect x="0" y="0" width="204" height="142" rx="10" fill="#111C2E" stroke="#26354D" stroke-width="1.2"/>
+    <rect x="12" y="12" width="24" height="20" rx="5" fill="#1E1B4B"/>
+    <text x="24" y="26" text-anchor="middle" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="11" font-weight="700" fill="#818CF8">02</text>
+    <text x="44" y="26" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif" font-size="13.5" font-weight="700" fill="#F8FAFC">Render &amp; Tokenize</text>
+    <text x="14" y="50" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="11.5" fill="#A5B4FC">toklatch capture</text>
+    <text x="14" y="72" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif" font-size="12" fill="#94A3B8">• Local HF AutoTokenizer</text>
+    <text x="14" y="91" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif" font-size="12" fill="#94A3B8">• Jinja template override</text>
+    <text x="14" y="110" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif" font-size="12" fill="#94A3B8">• Or vLLM / llama.cpp JSON</text>
+    <text x="14" y="130" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="10.5" fill="#64748B">trust_remote_code=False</text>
+  </g>
+
+  <line x1="460" y1="121" x2="484" y2="121" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+  <!-- Step 3: Golden Snapshots -->
+  <g transform="translate(490, 50)">
+    <rect x="0" y="0" width="188" height="142" rx="10" fill="#111C2E" stroke="#26354D" stroke-width="1.2"/>
+    <rect x="12" y="12" width="24" height="20" rx="5" fill="#0C2D48"/>
+    <text x="24" y="26" text-anchor="middle" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="11" font-weight="700" fill="#38BDF8">03</text>
+    <text x="44" y="26" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif" font-size="13.5" font-weight="700" fill="#F8FAFC">Snapshots (v1)</text>
+    <text x="14" y="50" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="11.5" fill="#7DD3FC">old.json / new.json</text>
+    <text x="14" y="72" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif" font-size="12" fill="#94A3B8">• Exact rendered string</text>
+    <text x="14" y="91" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif" font-size="12" fill="#94A3B8">• Exact integer token_ids</text>
+    <text x="14" y="110" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif" font-size="12" fill="#94A3B8">• Input digest lock</text>
+    <text x="14" y="130" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="10.5" fill="#64748B">Immutable (--out guard)</text>
+  </g>
+
+  <line x1="682" y1="121" x2="706" y2="121" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+  <!-- Step 4: Compare Gate -->
+  <g transform="translate(712, 50)">
+    <rect x="0" y="0" width="184" height="142" rx="10" fill="#111C2E" stroke="#1E3A2F" stroke-width="1.4"/>
+    <rect x="12" y="12" width="24" height="20" rx="5" fill="#0F2E1E"/>
+    <text x="24" y="26" text-anchor="middle" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="11" font-weight="700" fill="#4ADE80">04</text>
+    <text x="44" y="26" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif" font-size="13.5" font-weight="700" fill="#F8FAFC">CI Diff Gate</text>
+    <text x="14" y="50" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="11.5" fill="#86EFAC">toklatch compare</text>
+    <text x="14" y="72" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif" font-size="12" fill="#94A3B8">• Pinpoints char[i] diff</text>
+    <text x="14" y="91" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif" font-size="12" fill="#94A3B8">• Pinpoints token[i] diff</text>
+    <text x="14" y="110" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif" font-size="12" fill="#94A3B8">• Rejects missing cases</text>
+    <text x="14" y="130" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="10.5" fill="#4ADE80">Stdlib only · Exit 0/1/2</text>
+  </g>
+</svg>

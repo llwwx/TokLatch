@@ -1,0 +1,71 @@
+[
+  {
+    "name": "generate",
+    "messages": [
+      {
+        "role": "system",
+        "content": "be brief"
+      },
+      {
+        "role": "user",
+        "content": "hello"
+      }
+    ],
+    "add_generation_prompt": true
+  },
+  {
+    "name": "multi_turn",
+    "messages": [
+      {
+        "role": "user",
+        "content": "hello"
+      },
+      {
+        "role": "assistant",
+        "content": "world"
+      },
+      {
+        "role": "user",
+        "content": "hello"
+      }
+    ],
+    "add_generation_prompt": true
+  },
+  {
+    "name": "completed",
+    "messages": [
+      {
+        "role": "user",
+        "content": "hello"
+      },
+      {
+        "role": "assistant",
+        "content": "world"
+      }
+    ],
+    "add_generation_prompt": false
+  },
+  {
+    "name": "tool_schema",
+    "messages": [
+      {
+        "role": "user",
+        "content": "hello"
+      }
+    ],
+    "tools": [
+      {
+        "type": "function",
+        "function": {
+          "name": "lookup",
+          "description": "Look up a demo value",
+          "parameters": {
+            "type": "object",
+            "properties": {}
+          }
+        }
+      }
+    ],
+    "add_generation_prompt": false
+  }
+]

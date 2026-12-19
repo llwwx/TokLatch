@@ -1,0 +1,82 @@
+{
+  "schema_version": 1,
+  "left": "reference",
+  "right": "altered",
+  "match": false,
+  "cases": [
+    {
+      "name": "completed",
+      "status": "match",
+      "text_diff": null,
+      "token_diff": null
+    },
+    {
+      "name": "generate",
+      "status": "different",
+      "text_diff": {
+        "index": 43,
+        "left_length": 55,
+        "right_length": 43,
+        "left_nearby": "ef <end> <user> hello <end> <assistant> ",
+        "right_nearby": "ef <end> <user> hello <end> "
+      },
+      "token_diff": {
+        "index": 7,
+        "left_length": 8,
+        "right_length": 7,
+        "left_nearby": [
+          8,
+          4,
+          2,
+          5,
+          4,
+          3
+        ],
+        "right_nearby": [
+          8,
+          4,
+          2,
+          5,
+          4
+        ]
+      }
+    },
+    {
+      "name": "multi_turn",
+      "status": "different",
+      "text_diff": {
+        "index": 62,
+        "left_length": 74,
+        "right_length": 62,
+        "left_nearby": "ld <end> <user> hello <end> <assistant> ",
+        "right_nearby": "ld <end> <user> hello <end> "
+      },
+      "token_diff": {
+        "index": 9,
+        "left_length": 10,
+        "right_length": 9,
+        "left_nearby": [
+          6,
+          4,
+          2,
+          5,
+          4,
+          3
+        ],
+        "right_nearby": [
+          6,
+          4,
+          2,
+          5,
+          4
+        ]
+      }
+    },
+    {
+      "name": "tool_schema",
+      "status": "match",
+      "text_diff": null,
+      "token_diff": null
+    }
+  ]
+}

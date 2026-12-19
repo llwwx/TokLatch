@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="88" height="20" role="img" aria-label="license: 0BSD">
+  <g shape-rendering="crispEdges">
+    <rect width="48" height="20" fill="#334155"/>
+    <rect x="48" width="40" height="20" fill="#4F46E5"/>
+  </g>
+  <g fill="#fff" text-anchor="middle" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" font-size="11">
+    <text x="24" y="14">license</text>
+    <text x="68" y="14" font-weight="bold">0BSD</text>
+  </g>
+</svg>

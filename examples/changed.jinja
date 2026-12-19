@@ -1,0 +1,1 @@
+{%- if tools %}{{ '<tools> ' + tools|tojson + ' <end> ' }}{% endif -%}{%- for m in messages %}{{ '<' + m['role'] + '> ' + m['content'] + ' <end> ' }}{% endfor -%}

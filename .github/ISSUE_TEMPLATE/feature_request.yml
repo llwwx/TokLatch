@@ -1,0 +1,18 @@
+name: Feature Request
+description: Propose a concise enhancement that fits TokLatch's deterministic scope
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem / Use Case
+      description: Which prompt or tokenizer regression workflow does this unlock?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Behavior
+      description: Describe the CLI flag, API function, or schema behavior.
+    validations:
+      required: true
