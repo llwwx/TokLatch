@@ -76,7 +76,7 @@ pip install ".[hf]"
 内置样例在本地合成极简 `WordLevel` 分词器词表，不下载任何模型文件、不访问网络：
 
 ```bash
-pip install "transformers==4.48.3" tokenizers
+pip install "transformers==4.48.3" tokenizers "jinja2>=3.1.0"
 
 # 1. 在本地生成极简测试分词器（纯离线合成词表）
 python examples/build_fixture.py tiny-tokenizer

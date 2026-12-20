@@ -74,7 +74,7 @@ You can also invoke `python toklatch.py` directly from a checkout without instal
 Build the included offline toy tokenizer (purely local synthetic vocabulary—no model weights, no network calls), capture baseline vs. altered Jinja templates, and run the diff gate:
 
 ```bash
-pip install "transformers==4.48.3" tokenizers
+pip install "transformers==4.48.3" tokenizers "jinja2>=3.1.0"
 
 # 1. Build a tiny offline WordLevel tokenizer fixture
 python examples/build_fixture.py tiny-tokenizer

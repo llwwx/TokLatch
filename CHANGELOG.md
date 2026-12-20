@@ -2,6 +2,12 @@
 
 All notable changes to **TokLatch** are documented in this file.
 
+## [0.1.2] - 2026-12-20
+
+### Fixed
+- Declare Jinja2 as an optional tokenizer-capture dependency so rendering works in fresh environments.
+- Verify Jinja2 is installed before running the full tokenizer integration tests.
+
 ## [0.1.1] - 2026-12-20
 
 ### Fixed

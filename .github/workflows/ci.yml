@@ -51,6 +51,6 @@ jobs:
       - name: Run Ruff lint check
         run: ruff check toklatch.py examples/build_fixture.py tests/test_toklatch.py
       - name: Require tokenizer integration dependencies
-        run: python -c "import transformers, tokenizers; print(transformers.__version__, tokenizers.__version__)"
+        run: python -c "import transformers, tokenizers, jinja2; print(transformers.__version__, tokenizers.__version__, jinja2.__version__)"
       - name: Run full test suite including real local HF tokenizer capture
         run: python -m unittest discover -s tests -v
