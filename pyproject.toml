@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "toklatch"
-version = "0.1.0"
+version = "0.1.1"
 description = "Golden snapshots and token-exact regression checks for rendered LLM chat inputs"
 readme = "README.md"
 requires-python = ">=3.10"

@@ -2,6 +2,12 @@
 
 All notable changes to **TokLatch** are documented in this file.
 
+## [0.1.1] - 2026-12-20
+
+### Fixed
+- Fix Ruff findings without changing the snapshot or comparison schema.
+- Require installed tokenizer libraries in the integration job.
+
 ## [0.1.0] - 2026-12-19
 
 ### Added

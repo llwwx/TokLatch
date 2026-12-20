@@ -2,14 +2,15 @@
 from __future__ import annotations
 
 import argparse
-from hashlib import sha256
 import json
 import os
-from pathlib import Path
 import sys
-from typing import Any, Sequence
+from collections.abc import Sequence
+from hashlib import sha256
+from pathlib import Path
+from typing import Any
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 __all__ = [
     "__version__",
     "capture",
@@ -553,7 +554,7 @@ def format_snapshot(
 # ---------------------------------------------------------------------------
 
 _EPILOG = """examples:
-  toklatch capture --tokenizer ./tiny-tokenizer --cases examples/cases.json --label baseline --out baseline.json
+  toklatch capture --tokenizer ./tokenizer --cases examples/cases.json --label base --out a.json
   toklatch compare examples/reference.json examples/altered.json
   toklatch compare examples/reference.json examples/altered.json --json
   toklatch inspect examples/reference.json --case generate
@@ -585,7 +586,9 @@ def _build_parser() -> argparse.ArgumentParser:
     s.add_argument("--cases", required=True, type=Path, help="input cases JSON file")
     s.add_argument("--label", required=True, help="snapshot label (e.g. 'baseline', 'pr-42')")
     s.add_argument("--template", type=Path, help="optional explicit Jinja template override")
-    s.add_argument("--out", required=True, type=Path, help="destination snapshot JSON path (must not exist)")
+    s.add_argument(
+        "--out", required=True, type=Path, help="destination snapshot JSON path (must not exist)"
+    )
     s.add_argument(
         "--color",
         choices=("auto", "always", "never"),
