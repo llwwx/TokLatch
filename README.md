@@ -114,6 +114,8 @@ python -m unittest discover -s tests -v
 | `1` | **Regression Detected** | Rendered string differed, `token_ids` differed, input `case_id` changed (`different_input`), or a case was missing on either side. |
 | `2` | **Usage / Schema Error** | Invalid JSON or schema version, malformed case/snapshot fields, missing input file, or `--out` destination already exists. |
 
+The terminal preserves exit codes on legacy encodings: unavailable characters are escaped, and control characters in labels/case names are displayed as visible escapes. JSON exports retain the original text and token IDs.
+
 Emit machine-readable diff JSON (`schema_version=1`, matching [`examples/diff.json`](examples/diff.json)) for downstream tooling with `--json`:
 
 ```bash

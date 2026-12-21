@@ -5,6 +5,7 @@ import contextlib
 import importlib.util
 import io
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -77,6 +78,31 @@ class CompareTest(unittest.TestCase):
         for bad in ([True], [-1], [[1]]):
             with self.assertRaises(ValueError):
                 compare(snap(), snap(ids=bad))  # type: ignore[arg-type]
+
+    def test_strict_snapshot_version(self) -> None:
+        for version in (True, 1.0, "1"):
+            candidate = snap()
+            candidate["schema_version"] = version
+            with self.assertRaises(ValueError):
+                compare(snap(), candidate)
+
+    def test_non_utf8_terminal_and_control_labels(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            a, b = Path(d) / "a.json", Path(d) / "b.json"
+            left, right = snap("你好", label="测试\x1b[2J"), snap("世界", label="结果")
+            left["cases"][0]["name"] = right["cases"][0]["name"] = "样例\nname"
+            a.write_text(json.dumps(left), encoding="utf-8")
+            b.write_text(json.dumps(right), encoding="utf-8")
+            env = {**os.environ, "PYTHONIOENCODING": "ascii"}
+            for args, expected in ((["compare", str(a), str(b)], 1), (["inspect", str(a)], 0)):
+                r = subprocess.run(
+                    [sys.executable, str(ROOT / "toklatch.py"), *args],
+                    env=env, capture_output=True, text=True, encoding="ascii", check=False,
+                )
+                self.assertEqual(r.returncode, expected, r.stderr)
+                self.assertIn("\\u6d4b", r.stdout)
+                self.assertIn("\\x1b[2J", r.stdout)
+                self.assertNotIn("\x1b[2J", r.stdout)
 
     def test_format_report_variants(self) -> None:
         diff_report = compare(

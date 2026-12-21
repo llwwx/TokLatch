@@ -114,6 +114,8 @@ python -m unittest discover -s tests -v
 | `1` | **检出回归差异** | 任意用例出现文本差异、Token ID 差异、输入摘要不一致（`different_input`）或单侧缺失用例。 |
 | `2` | **输入或运行错误** | JSON 格式/Schema 非法、输入文件不存在、分词器渲染报错，或 `--out` 目标文件已存在。 |
 
+旧式终端编码无法显示的字符会以转义形式输出，标签或用例名中的控制字符也会可见转义；终端显示不会影响退出码，JSON 导出保留原始文本和 Token ID。
+
 如需输出结构化 JSON 差异报告（与 [`examples/diff.json`](examples/diff.json) 格式完全一致），传入 `--json`：
 
 ```bash

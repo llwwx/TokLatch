@@ -100,7 +100,11 @@ def capture(tokenizer: Any, cases: list[dict[str, Any]], label: str) -> dict[str
 
 def validate_snapshot(raw: Any) -> dict[str, Any]:
     """Validate a schema_version=1 snapshot dictionary."""
-    if not isinstance(raw, dict) or raw.get("schema_version") != 1:
+    if (
+        not isinstance(raw, dict)
+        or type(raw.get("schema_version")) is not int
+        or raw["schema_version"] != 1
+    ):
         raise ValueError("snapshot schema_version must be 1")
     if (
         not isinstance(raw.get("label"), str)
@@ -228,6 +232,12 @@ def _supports_unicode(stream: Any) -> bool:
         return True
     except (LookupError, UnicodeEncodeError):
         return False
+
+
+def _safe_print(text: str, *, stream: Any = None) -> None:
+    stream = sys.stdout if stream is None else stream
+    encoding = getattr(stream, "encoding", None) or "utf-8"
+    print(text.encode(encoding, errors="backslashreplace").decode(encoding), file=stream)
 
 
 def _enable_windows_ansi() -> bool:
@@ -411,8 +421,8 @@ def format_report(
     """Render a human-readable diff summary from a `compare()` report dictionary."""
     pal = _Palette(color)
     gl = _Glyphs(unicode_glyphs)
-    left_label = str(report["left"])
-    right_label = str(report["right"])
+    left_label = _escape_visible(str(report["left"]))
+    right_label = _escape_visible(str(report["right"]))
     cases: list[dict[str, Any]] = report["cases"]
 
     lines: list[str] = [
@@ -422,11 +432,11 @@ def format_report(
         "",
     ]
 
-    name_width = max((len(str(c["name"])) for c in cases), default=4)
+    name_width = max((len(_escape_visible(str(c["name"]))) for c in cases), default=4)
     counts = {"match": 0, "different": 0, "other": 0}
 
     for c in cases:
-        name = str(c["name"]).ljust(name_width)
+        name = _escape_visible(str(c["name"])).ljust(name_width)
         status = c["status"]
         if status == "match":
             counts["match"] += 1
@@ -509,6 +519,7 @@ def format_snapshot(
     pal = _Palette(color)
     gl = _Glyphs(unicode_glyphs)
     cases = snapshot["cases"]
+    label = _escape_visible(snapshot["label"])
 
     if case_name is not None:
         matched = [c for c in cases if c["name"] == case_name]
@@ -518,8 +529,8 @@ def format_snapshot(
         return "\n".join(
             [
                 f"{pal.bold_cyan}TokLatch Snapshot{pal.reset} {pal.dim}{gl.dot}{pal.reset} "
-                f"label={pal.bold}{snapshot['label']}{pal.reset} {pal.dim}{gl.dot}{pal.reset} "
-                f"case={pal.bold}{c['name']}{pal.reset}",
+                f"label={pal.bold}{label}{pal.reset} {pal.dim}{gl.dot}{pal.reset} "
+                f"case={pal.bold}{_escape_visible(c['name'])}{pal.reset}",
                 f"  {pal.dim}case_id :{pal.reset} {c['case_id']}",
                 f"  {pal.dim}chars   :{pal.reset} {len(c['text'])}",
                 f"  {pal.dim}tokens  :{pal.reset} {len(c['token_ids'])}",
@@ -530,17 +541,17 @@ def format_snapshot(
 
     lines = [
         f"{pal.bold_cyan}TokLatch Snapshot{pal.reset} {pal.dim}{gl.dot}{pal.reset} "
-        f"label={pal.bold}{snapshot['label']}{pal.reset} "
+        f"label={pal.bold}{label}{pal.reset} "
         f"{pal.dim}(schema v{snapshot['schema_version']}, {len(cases)} cases){pal.reset}",
         "",
     ]
-    w_name = max(len(c["name"]) for c in cases)
+    w_name = max(len(_escape_visible(c["name"])) for c in cases)
     for c in cases:
         preview = _escape_visible(c["text"])
         if len(preview) > 44:
             preview = preview[:41] + gl.ellipsis
         lines.append(
-            f"  {pal.bold}{c['name'].ljust(w_name)}{pal.reset}  "
+            f"  {pal.bold}{_escape_visible(c['name']).ljust(w_name)}{pal.reset}  "
             f"{pal.dim}{c['case_id'][:10]}{pal.reset}  "
             f"{pal.cyan}{len(c['text']):>4} chars{pal.reset}  "
             f"{pal.cyan}{len(c['token_ids']):>4} toks{pal.reset}  "
@@ -669,15 +680,16 @@ def main(argv: Sequence[str] | None = None) -> int:
             with args.out.open("x", encoding="utf-8") as f:
                 json.dump(report, f, indent=2, ensure_ascii=False, allow_nan=False)
                 f.write("\n")
-            print(
+            _safe_print(
                 f"{pal.bold_green}{gl.ok}{pal.reset} Saved {len(report['cases'])} cases "
-                f"({pal.bold}{args.label}{pal.reset}) {gl.arrow} {args.out}"
+                f"({pal.bold}{_escape_visible(args.label)}{pal.reset}) {gl.arrow} "
+                f"{_escape_visible(str(args.out))}"
             )
             return 0
 
         if args.command == "inspect":
             snap = load_json(args.snapshot)
-            print(
+            _safe_print(
                 format_snapshot(
                     snap,
                     case_name=args.case,
@@ -699,12 +711,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         if output_fmt == "json":
             print(json.dumps(report, indent=2, ensure_ascii=True))
         else:
-            print(
+            _safe_print(
                 format_report(report, color=use_color, unicode_glyphs=unicode_ok)
             )
         return int(not report["match"])
     except (ImportError, OSError, ValueError, TypeError) as exc:
-        print(f"toklatch: {exc}", file=sys.stderr)
+        _safe_print(f"toklatch: {_escape_visible(str(exc))}", stream=sys.stderr)
         return 2
 
 
