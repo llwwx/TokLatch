@@ -1,3 +1,5 @@
+[![CI](https://github.com/llwwx/TokLatch/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/llwwx/TokLatch/actions/workflows/ci.yml)
+
 <div align="center">
   <img src="assets/banner.svg" alt="TokLatch — Golden Snapshots &amp; Token-Exact Regression Checks for LLM Chat Templates" width="100%">
 
