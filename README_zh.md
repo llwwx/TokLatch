@@ -1,41 +1,46 @@
+# TokLatch
+
 <div align="center">
-  <img src="assets/banner.svg" alt="TokLatch — 大模型对话模板与分词结果黄金快照回归测试工具" width="100%">
-
-  <p>
-    <img src="assets/badge-python.svg" alt="Python 3.10+">
-    <img src="assets/badge-deps.svg" alt="零核心依赖">
-    <img src="assets/badge-hf.svg" alt="Hugging Face 可选">
-    <img src="assets/badge-schema.svg" alt="Snapshot Schema v1">
-    <a href="LICENSE"><img src="assets/badge-license.svg" alt="License: 0BSD"></a>
-  </p>
-
-  <p>
-    <a href="README.md">English</a> · <strong>简体中文</strong>
-  </p>
-
-  <p>
-    <a href="#为什么需要-toklatch">设计初衷</a> ·
-    <a href="#快速上手">快速上手</a> ·
-    <a href="#命令行参考">CLI 参考</a> ·
-    <a href="#接入其他推理后端">自定义推理后端</a> ·
-    <a href="#ci-持续集成门禁">CI 门禁</a> ·
-    <a href="#能力边界与注意事项">能力边界</a>
-  </p>
+  <img src="assets/banner.svg" width="100%" alt="TokLatch — 对话模板黄金快照与 Token 精确回归检查">
 </div>
 
-**测试真正送入模型的底层提示词与 Token 序列，而不只是业务代码里拼装的字符串。**
+[![CI](https://github.com/llwwx/TokLatch/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/llwwx/TokLatch/actions/workflows/ci.yml) [![Package smoke](https://github.com/llwwx/TokLatch/actions/workflows/package-smoke.yml/badge.svg?branch=main)](https://github.com/llwwx/TokLatch/actions/workflows/package-smoke.yml) [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776ab.svg)](pyproject.toml) [![Zero core deps](https://img.shields.io/badge/core%20deps-0-009E73.svg)](pyproject.toml) [![0BSD](https://img.shields.io/badge/license-0BSD-blue.svg)](LICENSE)
 
-**TokLatch** 对固定输入场景（消息列表 `messages`、工具定义 `tools`、是否附加生成引导标记 `add_generation_prompt`）生成黄金快照（Golden Snapshot），精确对比不同模型仓库版本、Jinja 模板修订或不同推理后端输出的**实际渲染文本**与**有序 Token ID 序列**——**全程无需下载模型权重、无需 GPU、不发起任何推理或网络请求**。
+**为大语言模型输入建立可复现的回归门禁：准确对比实际提示词与有序 Token ID。**
 
-<p align="center">
-  <img src="assets/terminal-demo.svg" alt="TokLatch 终端差异定位输出" width="100%">
-</p>
+[English](README.md) · **简体中文** · [开发指南](CONTRIBUTING.md) · [更新记录](CHANGELOG.md) · [问题反馈](https://github.com/llwwx/TokLatch/issues)
 
-仅凭 Python 标准库即可立即体验内置回归样例：
+Jinja 模板重构、Tokenizer 升级和推理后端迁移，都可能悄悄改变模型输入。TokLatch 对比原始渲染字符串、Token ID 和输入用例摘要，不下载模型权重、不运行模型推理。
+
+<img src="assets/terminal-demo.svg" width="100%" alt="真实终端演示：检出缺失 generation marker 的回归">
+
+## 快速上手
+
+仅需 Python 3.10+，无需第三方依赖。先运行仓库中的合成快照：
 
 ```bash
-python toklatch.py compare examples/reference.json examples/altered.json
+git clone https://github.com/llwwx/TokLatch.git
+cd TokLatch
+python toklatch.py compare examples/reference.json examples/altered.json --color never
 ```
+
+实际输出摘要：
+
+```text
+Result: FAILED · 2 passed, 2 differed (4 total)
+```
+
+预期退出码 `1`：`generate` 和 `multi_turn` 两个用例缺失 assistant 生成引导标记；`completed` 与 `tool_schema` 完全一致。工具会同时定位首个不同字符和 Token 索引。
+
+安装为 CLI，或直接在干净的相同快照上验证：
+
+```bash
+python -m pip install .
+toklatch compare examples/reference.json examples/reference.json
+toklatch inspect examples/reference.json --case tool_schema
+```
+
+相同快照比较退出码为 `0`。若只需要机器可读结果，追加 `--json`。本地 Hugging Face 分词器采集需要可选的 `.[hf]` 扩展（见后文）。
 
 ## 为什么需要 TokLatch
 
@@ -46,7 +51,7 @@ python toklatch.py compare examples/reference.json examples/altered.json
 - **修改 Jinja 对话模板**：多轮对话或工具调用分支漏掉 `<assistant>` 生成起始标记、换行符或 `<end>` 闭合符。
 - **跨推理引擎迁移**（Hugging Face ↔ `vLLM` ↔ `llama.cpp` ↔ `SGLang`）：不同后端对同一套对话输入渲染出的实际字符或 Token ID 不一致。
 
-TokLatch 在毫秒级 CPU 离线环境下锁定**字符串 + Token ID** 双层精确一致性，第一时间定位首个差异位置。
+TokLatch 在 CPU 上离线锁定**字符串 + Token ID** 双层精确一致性，第一时间定位首个差异位置。
 
 <p align="center">
   <img src="assets/workflow.svg" alt="TokLatch 工作流架构图" width="100%">
@@ -59,24 +64,12 @@ TokLatch 在毫秒级 CPU 离线环境下锁定**字符串 + Token ID** 双层�
 - **SHA-256 输入防篡改锁（`case_id`）**：对每条原始测试用例计算规范化 JSON 的 SHA-256 摘要，严格拒绝缺失用例或测试输入被静默修改后的“假阳性通过”。
 - **离线安全与不可变输出**：本地 Hugging Face 采集强制启用 `local_files_only=True` 与 `trust_remote_code=False`（禁止加载远程自定义代码）；`--out` 拒绝覆盖已有快照，且不提供任何可能掩盖退化的自动修复（Auto-fix）选项。
 
-## 安装方式
-
-```bash
-# 仅安装快照对比与查看功能（零第三方依赖）
-pip install .
-
-# 安装本地 Hugging Face Tokenizer 采集支持（已在 transformers 4.48.3 验证）
-pip install ".[hf]"
-```
-
-也可以无需安装，直接在仓库根目录运行 `python toklatch.py`。
-
-## 快速上手
+## 本地 Tokenizer 采集（可选）
 
 内置样例在本地合成极简 `WordLevel` 分词器词表，不下载任何模型文件、不访问网络：
 
 ```bash
-pip install "transformers==4.48.3" tokenizers "jinja2>=3.1.0"
+python -m pip install ".[hf]"
 
 # 1. 在本地生成极简测试分词器（纯离线合成词表）
 python examples/build_fixture.py tiny-tokenizer
@@ -181,6 +174,19 @@ jobs:
       - name: 校验对话模板黄金快照一致性
         run: python toklatch.py compare snapshots/golden.json snapshots/candidate.json
 ```
+
+## 快照格式（Schema v1）
+
+| 字段 | 约束 |
+|---|---|
+| `schema_version` | 整数 `1`，不允许布尔值 |
+| `label` | 快照版本标签 |
+| `cases[].name` | 唯一用例名 |
+| `cases[].case_id` | 原始用例的规范化 SHA-256 摘要 |
+| `cases[].text` | 实际渲染字符串 |
+| `cases[].token_ids` | 非负整数的一维 Token ID 序列，不允许布尔值 |
+
+完整样例：[输入用例](examples/cases.json) · [基线快照](examples/reference.json) · [差异报告](examples/diff.json)。
 
 ## 能力边界与注意事项
 

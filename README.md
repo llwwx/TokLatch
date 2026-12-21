@@ -1,41 +1,46 @@
-[![CI](https://github.com/llwwx/TokLatch/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/llwwx/TokLatch/actions/workflows/ci.yml)
+# TokLatch
 
 <div align="center">
-  <img src="assets/banner.svg" alt="TokLatch — Golden Snapshots &amp; Token-Exact Regression Checks for LLM Chat Templates" width="100%">
-
-  <p>
-    <img src="assets/badge-python.svg" alt="Python 3.10+">
-    <img src="assets/badge-deps.svg" alt="Zero Core Dependencies">
-    <img src="assets/badge-hf.svg" alt="Hugging Face Optional">
-    <img src="assets/badge-schema.svg" alt="Snapshot Schema v1">
-    <a href="LICENSE"><img src="assets/badge-license.svg" alt="License: 0BSD"></a>
-  </p>
-
-  <p>
-    <strong>English</strong> · <a href="README_zh.md">简体中文</a>
-  </p>
-
-  <p>
-    <a href="#why-toklatch">Why TokLatch?</a> ·
-    <a href="#quickstart">Quickstart</a> ·
-    <a href="#cli-reference">CLI Reference</a> ·
-    <a href="#other-backends--python-api">Other Backends</a> ·
-    <a href="#ci-integration">CI Gate</a> ·
-    <a href="#limitations--scope">Scope &amp; Limits</a>
-  </p>
+  <img src="assets/banner.svg" width="100%" alt="TokLatch — Golden Snapshots and Token-Exact Chat Template Regression Checks">
 </div>
 
-**TokLatch** compares rendered chat-template strings and exact integer `token_ids` across model versions, Jinja edits, or inference backends—**without loading model weights or making a single inference call**.
+[![CI](https://github.com/llwwx/TokLatch/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/llwwx/TokLatch/actions/workflows/ci.yml) [![Package smoke](https://github.com/llwwx/TokLatch/actions/workflows/package-smoke.yml/badge.svg?branch=main)](https://github.com/llwwx/TokLatch/actions/workflows/package-smoke.yml) [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776ab.svg)](pyproject.toml) [![Zero core deps](https://img.shields.io/badge/core%20deps-0-009E73.svg)](pyproject.toml) [![0BSD](https://img.shields.io/badge/license-0BSD-blue.svg)](LICENSE)
 
-<p align="center">
-  <img src="assets/terminal-demo.svg" alt="TokLatch Terminal Diff Output" width="100%">
-</p>
+**Protect the exact text and tokens fed into your language model with a reproducible regression gate.**
 
-Try the bundled regression check right now using only the Python standard library:
+**English** · [简体中文](README_zh.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [Issues](https://github.com/llwwx/TokLatch/issues)
+
+A template refactor, tokenizer upgrade, or inference-runtime migration can silently alter a model's actual input. TokLatch checks rendered strings, ordered token IDs, and case digests without model weights or inference calls.
+
+<img src="assets/terminal-demo.svg" width="100%" alt="Actual terminal demo showing a missing assistant generation marker">
+
+## Quickstart
+
+Requires Python 3.10+. The comparison core uses only the standard library. Try the bundled synthetic snapshots:
 
 ```bash
-python toklatch.py compare examples/reference.json examples/altered.json
+git clone https://github.com/llwwx/TokLatch.git
+cd TokLatch
+python toklatch.py compare examples/reference.json examples/altered.json --color never
 ```
+
+Actual output summary:
+
+```text
+Result: FAILED · 2 passed, 2 differed (4 total)
+```
+
+Exit status `1` is expected: `generate` and `multi_turn` have lost assistant-generation markers, while `completed` and `tool_schema` match. The report identifies the first divergent character and token independently.
+
+Install the console command and compare a known-good snapshot:
+
+```bash
+python -m pip install .
+toklatch compare examples/reference.json examples/reference.json
+toklatch inspect examples/reference.json --case tool_schema
+```
+
+An identical comparison exits `0`. Add `--json` for a machine-readable report. Local Hugging Face capture is optional (see `.[hf]` integration below).
 
 ## Why TokLatch?
 
@@ -46,7 +51,7 @@ Silent prompt regressions slip in whenever you:
 - **Refactor a Jinja `chat_template`** and accidentally omit `<assistant>` generation markers on multi-turn or tool-use turns.
 - **Migrate across runtimes** (Hugging Face ↔ `vLLM` ↔ `llama.cpp` ↔ `SGLang`) and assume identical prompt serialization.
 
-End-to-end LLM evaluations are slow, stochastic, and GPU-bound. **TokLatch** catches exact prompt and tokenization drift in **milliseconds on CPU**, offline, with deterministic exit codes built for CI.
+End-to-end LLM evaluations are slow, stochastic, and GPU-bound. **TokLatch** catches exact prompt and tokenization drift on CPU without generation, offline, with deterministic exit codes built for CI.
 
 <p align="center">
   <img src="assets/workflow.svg" alt="TokLatch Architecture Workflow" width="100%">
@@ -59,24 +64,12 @@ End-to-end LLM evaluations are slow, stochastic, and GPU-bound. **TokLatch** cat
 - **Cryptographic Input Lock (`case_id`)** — Every case records the canonical SHA-256 digest of its input (`name`, `messages`, optional `tools`, `add_generation_prompt`). Changed test inputs or missing cases fail loudly instead of producing false-green diffs.
 - **Offline & Immutable by Design** — Local Hugging Face capture enforces `local_files_only=True` and `trust_remote_code=False`. Output writers refuse to overwrite existing snapshots (`--out`), with **no auto-fix flag** that could silently bless a broken prompt.
 
-## Installation
-
-```bash
-# Compare & inspect only (zero external dependencies)
-pip install .
-
-# Include local Hugging Face tokenizer capture support (tested with transformers 4.48.3)
-pip install ".[hf]"
-```
-
-You can also invoke `python toklatch.py` directly from a checkout without installing anything.
-
-## Quickstart
+## Local tokenizer capture (optional)
 
 Build the included offline toy tokenizer (purely local synthetic vocabulary—no model weights, no network calls), capture baseline vs. altered Jinja templates, and run the diff gate:
 
 ```bash
-pip install "transformers==4.48.3" tokenizers "jinja2>=3.1.0"
+python -m pip install ".[hf]"
 
 # 1. Build a tiny offline WordLevel tokenizer fixture
 python examples/build_fixture.py tiny-tokenizer
@@ -204,7 +197,7 @@ jobs:
 
 ## Verified Environment (`v0.1.0`)
 
-Verified offline on Python 3.10–3.12 (stdlib core & `transformers==4.48.3`, `tokenizers==0.21.4`). All unit tests and local fixture integration checks pass offline without model downloads.
+Verified offline on Python 3.10–3.12 (stdlib core & `transformers==4.48.3`, `tokenizers==0.21.4`). This is the historical v0.1.0 environment. For current cross-platform and dependency checks, consult the live CI workflow; model weights are not required.
 
 ## License
 
