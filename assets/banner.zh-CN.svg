@@ -1,0 +1,168 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="280" viewBox="0 0 960 280" xml:lang="zh-CN" role="img" aria-labelledby="title">
+<title id="title">TokLatch · 找出模板变动后第一个不同的词元。</title>
+<defs>
+<linearGradient id="base" x1="0" y1="0" x2="1" y2="1">
+<stop stop-color="#101d31"/><stop offset="1" stop-color="#0a1221"/>
+</linearGradient>
+<radialGradient id="light" cx="0.75" cy="0.25" r="0.8">
+<stop stop-color="#67ddd7" stop-opacity=".13"/><stop offset="1" stop-color="#67ddd7" stop-opacity="0"/>
+</radialGradient>
+</defs>
+<rect x="0.5" y="0.5" width="959" height="279" rx="18" fill="url(#base)" stroke="#314257"/>
+<rect x="1" y="1" width="958" height="278" rx="18" fill="url(#light)" stroke="none"/>
+<g opacity=".29">
+<circle cx="464" cy="38" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="464" cy="55" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="464" cy="72" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="464" cy="89" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="464" cy="106" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="464" cy="123" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="464" cy="140" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="464" cy="157" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="464" cy="174" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="464" cy="191" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="464" cy="208" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="464" cy="225" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="464" cy="242" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="477" cy="38" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="477" cy="55" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="477" cy="72" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="477" cy="89" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="477" cy="106" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="477" cy="123" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="477" cy="140" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="477" cy="157" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="477" cy="174" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="477" cy="191" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="477" cy="208" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="477" cy="225" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="477" cy="242" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="490" cy="38" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="490" cy="55" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="490" cy="72" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="490" cy="89" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="490" cy="106" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="490" cy="123" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="490" cy="140" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="490" cy="157" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="490" cy="174" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="490" cy="191" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="490" cy="208" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="490" cy="225" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="490" cy="242" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="503" cy="38" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="503" cy="55" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="503" cy="72" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="503" cy="89" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="503" cy="106" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="503" cy="123" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="503" cy="140" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="503" cy="157" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="503" cy="174" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="503" cy="191" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="503" cy="208" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="503" cy="225" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="503" cy="242" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="516" cy="38" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="516" cy="55" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="516" cy="72" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="516" cy="89" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="516" cy="106" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="516" cy="123" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="516" cy="140" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="516" cy="157" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="516" cy="174" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="516" cy="191" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="516" cy="208" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="516" cy="225" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="516" cy="242" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="529" cy="38" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="529" cy="55" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="529" cy="72" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="529" cy="89" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="529" cy="106" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="529" cy="123" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="529" cy="140" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="529" cy="157" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="529" cy="174" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="529" cy="191" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="529" cy="208" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="529" cy="225" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="529" cy="242" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="542" cy="38" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="542" cy="55" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="542" cy="72" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="542" cy="89" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="542" cy="106" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="542" cy="123" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="542" cy="140" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="542" cy="157" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="542" cy="174" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="542" cy="191" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="542" cy="208" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="542" cy="225" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="542" cy="242" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="555" cy="38" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="555" cy="55" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="555" cy="72" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="555" cy="89" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="555" cy="106" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="555" cy="123" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="555" cy="140" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="555" cy="157" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="555" cy="174" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="555" cy="191" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="555" cy="208" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="555" cy="225" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="555" cy="242" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="568" cy="38" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="568" cy="55" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="568" cy="72" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="568" cy="89" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="568" cy="106" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="568" cy="123" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="568" cy="140" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="568" cy="157" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="568" cy="174" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="568" cy="191" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="568" cy="208" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="568" cy="225" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="568" cy="242" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="581" cy="38" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="581" cy="55" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="581" cy="72" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="581" cy="89" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="581" cy="106" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="581" cy="123" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="581" cy="140" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="581" cy="157" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="581" cy="174" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="581" cy="191" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="581" cy="208" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="581" cy="225" r="1.1" fill="#67ddd7" stroke="none"/>
+<circle cx="581" cy="242" r="1.1" fill="#67ddd7" stroke="none"/>
+</g>
+<g transform="translate(38 34) scale(.86)"><path d="M12 4H5V32H12M24 4H31V32H24M11 13H25M11 18H21M11 23H17" fill="none" stroke="#67ddd7" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text x="82" y="57" font-family="Segoe UI, Arial, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="15" fill="#67ddd7" text-anchor="start" font-weight="650">大模型 · 模板回归检查</text>
+<text x="36" y="128" font-family="Segoe UI, Arial, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="56" fill="#f5f8ff" text-anchor="start" font-weight="650">TokLatch</text>
+<text x="40" y="170" font-family="Segoe UI, Arial, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="22" fill="#aec3db" text-anchor="start" font-weight="400">找出模板变动后第一个不同的词元。</text>
+<rect x="40" y="205" width="93" height="35" rx="17" fill="#13243a" stroke="#314257"/>
+<text x="86.5" y="228" font-family="Segoe UI, Arial, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="15" fill="#f5f8ff" text-anchor="middle" font-weight="650">本地快照</text>
+<rect x="142" y="205" width="82" height="35" rx="17" fill="#13243a" stroke="#314257"/>
+<text x="183.0" y="228" font-family="Segoe UI, Arial, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="15" fill="#f5f8ff" text-anchor="middle" font-weight="650">词元 ID</text>
+<rect x="233" y="205" width="71" height="35" rx="17" fill="#13243a" stroke="#314257"/>
+<text x="268.5" y="228" font-family="Segoe UI, Arial, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="15" fill="#f5f8ff" text-anchor="middle" font-weight="650">Jinja</text>
+<rect x="533" y="33" width="392" height="214" rx="14" fill="#0a1425" stroke="#374c64"/>
+<text x="557" y="69" font-family="Segoe UI, Arial, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="18" fill="#f5f8ff" text-anchor="start" font-weight="650">generate · reference → altered</text>
+<path d="M557 85H901" fill="none" stroke="#314257" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="562" cy="113" r="4" fill="#67ddd7" stroke="none"/>
+<text x="578" y="118" font-family="Segoe UI, Arial, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="16" fill="#aec3db" text-anchor="start" font-weight="400">字符数</text>
+<text x="900" y="118" font-family="Consolas, Liberation Mono, Menlo, DejaVu Sans Mono, Microsoft YaHei, monospace" font-size="17" fill="#67ddd7" text-anchor="end" font-weight="650">55 → 43</text>
+<circle cx="562" cy="158" r="4" fill="#ffad86" stroke="none"/>
+<text x="578" y="163" font-family="Segoe UI, Arial, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="16" fill="#aec3db" text-anchor="start" font-weight="400">词元数</text>
+<text x="900" y="163" font-family="Consolas, Liberation Mono, Menlo, DejaVu Sans Mono, Microsoft YaHei, monospace" font-size="17" fill="#ffad86" text-anchor="end" font-weight="650">8 → 7</text>
+<circle cx="562" cy="203" r="4" fill="#ffad86" stroke="none"/>
+<text x="578" y="208" font-family="Segoe UI, Arial, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="16" fill="#aec3db" text-anchor="start" font-weight="400">首处差异</text>
+<text x="900" y="208" font-family="Consolas, Liberation Mono, Menlo, DejaVu Sans Mono, Microsoft YaHei, monospace" font-size="17" fill="#ffad86" text-anchor="end" font-weight="650">token[7]</text>
+</svg>

@@ -1,4 +1,5 @@
 """Build a deterministic local WordLevel tokenizer fixture (offline, no weights)."""
+
 from __future__ import annotations
 
 import argparse

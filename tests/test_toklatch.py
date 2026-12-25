@@ -1,4 +1,5 @@
 """Unit and integration tests for TokLatch."""
+
 from __future__ import annotations
 
 import contextlib
@@ -97,7 +98,11 @@ class CompareTest(unittest.TestCase):
             for args, expected in ((["compare", str(a), str(b)], 1), (["inspect", str(a)], 0)):
                 r = subprocess.run(
                     [sys.executable, str(ROOT / "toklatch.py"), *args],
-                    env=env, capture_output=True, text=True, encoding="ascii", check=False,
+                    env=env,
+                    capture_output=True,
+                    text=True,
+                    encoding="ascii",
+                    check=False,
                 )
                 self.assertEqual(r.returncode, expected, r.stderr)
                 self.assertIn("\\u6d4b", r.stdout)

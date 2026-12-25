@@ -53,7 +53,9 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install ".[hf,dev]" "transformers==4.57.6" "tokenizers==0.22.2" "ruff==0.17.8"
       - name: Run Ruff lint check
-        run: ruff check toklatch.py examples/build_fixture.py tests/test_toklatch.py
+        run: |
+          ruff check .
+          ruff format --check .
       - name: Require tokenizer integration dependencies
         run: python -c "import transformers, tokenizers, jinja2; print(transformers.__version__, tokenizers.__version__, jinja2.__version__)"
       - name: Run full test suite including real local HF tokenizer capture

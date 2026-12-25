@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="364" viewBox="0 0 960 364" xml:lang="zh-CN" role="img" aria-labelledby="title">
+<title id="title">TokLatch · 快照比较 · generate 用例</title>
+<defs>
+<linearGradient id="base" x1="0" y1="0" x2="1" y2="1">
+<stop stop-color="#101d31"/><stop offset="1" stop-color="#0a1221"/>
+</linearGradient>
+<radialGradient id="light" cx="0.75" cy="0.25" r="0.8">
+<stop stop-color="#67ddd7" stop-opacity=".13"/><stop offset="1" stop-color="#67ddd7" stop-opacity="0"/>
+</radialGradient>
+</defs>
+<rect x="0.5" y="0.5" width="959" height="363" rx="18" fill="url(#base)" stroke="#314257"/>
+<rect x="1" y="1" width="958" height="362" rx="18" fill="url(#light)" stroke="none"/>
+<rect x="19" y="17" width="922" height="329" rx="12" fill="#080f1b" stroke="#314257"/>
+<circle cx="42" cy="40" r="5" fill="#ff917d" stroke="none"/>
+<circle cx="60" cy="40" r="5" fill="#f5ce7b" stroke="none"/>
+<circle cx="78" cy="40" r="5" fill="#5dd9ab" stroke="none"/>
+<text x="107" y="45" font-family="Segoe UI, Arial, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="15" fill="#aec3db" text-anchor="start" font-weight="650">快照比较 · generate 用例</text>
+<text x="918" y="45" font-family="Segoe UI, Arial, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="14" fill="#67ddd7" text-anchor="end" font-weight="650">终端输出节选</text>
+<path d="M20 61H940" fill="none" stroke="#314257" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<g xml:space="preserve">
+<text x="42" y="96" font-family="Consolas, Liberation Mono, Menlo, DejaVu Sans Mono, Microsoft YaHei, monospace" font-size="14.63" fill="#67ddd7" text-anchor="start" font-weight="650">$ toklatch compare examples/reference.json examples/altered.json --color never</text>
+<rect x="814" y="76" width="104" height="27" rx="6" fill="#ffad86" stroke="none" fill-opacity=".13"/>
+<text x="866" y="95" font-family="Consolas, Liberation Mono, Menlo, DejaVu Sans Mono, Microsoft YaHei, monospace" font-size="15" fill="#ffad86" text-anchor="middle" font-weight="650">退出码 1</text>
+<text x="42" y="130" font-family="Consolas, Liberation Mono, Menlo, DejaVu Sans Mono, Microsoft YaHei, monospace" font-size="17" fill="#f5f8ff" text-anchor="start" font-weight="400">  ✗ generate     DIFF</text>
+<text x="42" y="164" font-family="Consolas, Liberation Mono, Menlo, DejaVu Sans Mono, Microsoft YaHei, monospace" font-size="17" fill="#f5f8ff" text-anchor="start" font-weight="400">    ├─ text   char[43] (len 55 → 43)</text>
+<text x="42" y="198" font-family="Consolas, Liberation Mono, Menlo, DejaVu Sans Mono, Microsoft YaHei, monospace" font-size="17" fill="#f5f8ff" text-anchor="start" font-weight="400">    └─ tokens token[7] (len 8 → 7)</text>
+<text x="42" y="232" font-family="Consolas, Liberation Mono, Menlo, DejaVu Sans Mono, Microsoft YaHei, monospace" font-size="17" fill="#f5f8ff" text-anchor="start" font-weight="400">Result: FAILED · 2 passed, 2 differed (4 total)</text>
+<text x="42" y="276" font-family="Consolas, Liberation Mono, Menlo, DejaVu Sans Mono, Microsoft YaHei, monospace" font-size="14.26" fill="#67ddd7" text-anchor="start" font-weight="650">$ toklatch compare examples/reference.json examples/reference.json --color never</text>
+<rect x="814" y="256" width="104" height="27" rx="6" fill="#68e4bb" stroke="none" fill-opacity=".13"/>
+<text x="866" y="275" font-family="Consolas, Liberation Mono, Menlo, DejaVu Sans Mono, Microsoft YaHei, monospace" font-size="15" fill="#68e4bb" text-anchor="middle" font-weight="650">退出码 0</text>
+<text x="42" y="310" font-family="Consolas, Liberation Mono, Menlo, DejaVu Sans Mono, Microsoft YaHei, monospace" font-size="17" fill="#f5f8ff" text-anchor="start" font-weight="400">Result: PASSED · 4 passed (4 total)</text>
+</g>
+</svg>

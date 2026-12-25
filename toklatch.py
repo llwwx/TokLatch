@@ -1,4 +1,5 @@
 """Golden snapshots and token-exact regression checks for rendered model chat inputs."""
+
 from __future__ import annotations
 
 import argparse
@@ -29,9 +30,27 @@ _HEX_CHARS = frozenset("0123456789abcdef")
 _ALLOWED_CASE_KEYS = frozenset({"name", "messages", "tools", "add_generation_prompt"})
 
 
+def _unique_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    """Reject ambiguous input instead of silently accepting the last value."""
+    result: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"duplicate JSON key: {key!r}")
+        result[key] = value
+    return result
+
+
+def _reject_constant(value: str) -> None:
+    raise ValueError(f"invalid JSON constant: {value}")
+
+
 def load_json(path: str | Path) -> Any:
     """Load and parse a UTF-8 JSON file."""
-    return json.loads(Path(path).read_text(encoding="utf-8"))
+    return json.loads(
+        Path(path).read_text(encoding="utf-8"),
+        object_pairs_hook=_unique_object,
+        parse_constant=_reject_constant,
+    )
 
 
 def case_id(case: dict[str, Any]) -> str:
@@ -66,8 +85,7 @@ def validate_cases(raw: Any) -> list[dict[str, Any]]:
         if not isinstance(c.get("add_generation_prompt", False), bool):
             raise ValueError(f"{name}: add_generation_prompt must be boolean")
         if "tools" in c and (
-            not isinstance(c["tools"], list)
-            or not all(isinstance(t, dict) for t in c["tools"])
+            not isinstance(c["tools"], list) or not all(isinstance(t, dict) for t in c["tools"])
         ):
             raise ValueError(f"{name}: tools must be an array of JSON objects")
     return raw
@@ -77,9 +95,7 @@ def capture(tokenizer: Any, cases: list[dict[str, Any]], label: str) -> dict[str
     """Render chat templates and token IDs for all cases into a validated v1 snapshot."""
     rows: list[dict[str, Any]] = []
     for c in validate_cases(cases):
-        kwargs: dict[str, Any] = {
-            "add_generation_prompt": c.get("add_generation_prompt", False)
-        }
+        kwargs: dict[str, Any] = {"add_generation_prompt": c.get("add_generation_prompt", False)}
         if "tools" in c:
             kwargs["tools"] = c["tools"]
         try:
@@ -195,6 +211,7 @@ def compare(left: dict[str, Any], right: dict[str, Any]) -> dict[str, Any]:
 # ---------------------------------------------------------------------------
 # Terminal formatting helpers (zero external dependencies)
 # ---------------------------------------------------------------------------
+
 
 class _Palette:
     def __init__(self, enabled: bool) -> None:
@@ -316,14 +333,14 @@ def _format_text_diff_lines(
     r_tag = right_label.ljust(pad)
 
     l_str = (
-        f"\"{pal.dim}{lead}{pal.reset}{common}{pal.bold_red}{l_tail}{pal.reset}\""
+        f'"{pal.dim}{lead}{pal.reset}{common}{pal.bold_red}{l_tail}{pal.reset}"'
         if l_tail
-        else f"\"{pal.dim}{lead}{pal.reset}{common}\" {pal.bold_red}{gl.eof}{pal.reset}"
+        else f'"{pal.dim}{lead}{pal.reset}{common}" {pal.bold_red}{gl.eof}{pal.reset}'
     )
     r_str = (
-        f"\"{pal.dim}{lead}{pal.reset}{common}{pal.bold_green}{r_tail}{pal.reset}\""
+        f'"{pal.dim}{lead}{pal.reset}{common}{pal.bold_green}{r_tail}{pal.reset}"'
         if r_tail
-        else f"\"{pal.dim}{lead}{pal.reset}{common}\" {pal.bold_green}{gl.eof}{pal.reset}"
+        else f'"{pal.dim}{lead}{pal.reset}{common}" {pal.bold_green}{gl.eof}{pal.reset}'
     )
 
     header = (
@@ -334,7 +351,7 @@ def _format_text_diff_lines(
     line_l = f"    {pal.dim}{prefix_cont}{pal.reset}   {pal.red}- {l_tag}{pal.reset} : {l_str}"
     line_r = f"    {pal.dim}{prefix_cont}{pal.reset}   {pal.green}+ {r_tag}{pal.reset} : {r_str}"
 
-    inner_offset = len(f"   + {r_tag} : \"{lead}{common}")
+    inner_offset = len(f'   + {r_tag} : "{lead}{common}')
     if not r_tail:
         inner_offset += 2
     line_caret = (
@@ -392,26 +409,16 @@ def _format_token_diff_lines(
     l_tag = left_label.ljust(pad)
     r_tag = right_label.ljust(pad)
 
-    l_seq = _format_token_seq(
-        l_near, pos, start > 0, l_more_right, pal.bold_red, pal, gl
-    )
-    r_seq = _format_token_seq(
-        r_near, pos, start > 0, r_more_right, pal.bold_green, pal, gl
-    )
+    l_seq = _format_token_seq(l_near, pos, start > 0, l_more_right, pal.bold_red, pal, gl)
+    r_seq = _format_token_seq(r_near, pos, start > 0, r_more_right, pal.bold_green, pal, gl)
 
     header = (
         f"    {pal.dim}{prefix_branch}{pal.reset} {pal.bold}tokens{pal.reset} "
         f"{pal.cyan}token[{idx}]{pal.reset} "
         f"{pal.dim}(len {ids['left_length']} {gl.arrow} {ids['right_length']}){pal.reset}"
     )
-    line_l = (
-        f"    {pal.dim}{prefix_cont}{pal.reset}   "
-        f"{pal.red}- {l_tag}{pal.reset} : {l_seq}"
-    )
-    line_r = (
-        f"    {pal.dim}{prefix_cont}{pal.reset}   "
-        f"{pal.green}+ {r_tag}{pal.reset} : {r_seq}"
-    )
+    line_l = f"    {pal.dim}{prefix_cont}{pal.reset}   {pal.red}- {l_tag}{pal.reset} : {l_seq}"
+    line_r = f"    {pal.dim}{prefix_cont}{pal.reset}   {pal.green}+ {r_tag}{pal.reset} : {r_seq}"
     return [header, line_l, line_r]
 
 
@@ -440,9 +447,7 @@ def format_report(
         status = c["status"]
         if status == "match":
             counts["match"] += 1
-            lines.append(
-                f"  {pal.bold_green}{gl.ok}{pal.reset} {name}  {pal.green}PASS{pal.reset}"
-            )
+            lines.append(f"  {pal.bold_green}{gl.ok}{pal.reset} {name}  {pal.green}PASS{pal.reset}")
         elif status == "different":
             counts["different"] += 1
             lines.append(
@@ -455,15 +460,11 @@ def format_report(
                 branch = gl.branch if ids is not None else gl.last
                 cont = gl.pipe if ids is not None else "  "
                 lines.extend(
-                    _format_text_diff_lines(
-                        td, left_label, right_label, branch, cont, pal, gl
-                    )
+                    _format_text_diff_lines(td, left_label, right_label, branch, cont, pal, gl)
                 )
             if ids is not None:
                 lines.extend(
-                    _format_token_diff_lines(
-                        ids, left_label, right_label, gl.last, "  ", pal, gl
-                    )
+                    _format_token_diff_lines(ids, left_label, right_label, gl.last, "  ", pal, gl)
                 )
         elif status == "different_input":
             counts["other"] += 1
@@ -555,7 +556,7 @@ def format_snapshot(
             f"{pal.dim}{c['case_id'][:10]}{pal.reset}  "
             f"{pal.cyan}{len(c['text']):>4} chars{pal.reset}  "
             f"{pal.cyan}{len(c['token_ids']):>4} toks{pal.reset}  "
-            f"{pal.dim}\"{preview}\"{pal.reset}"
+            f'{pal.dim}"{preview}"{pal.reset}'
         )
     return "\n".join(lines)
 
@@ -584,9 +585,7 @@ def _build_parser() -> argparse.ArgumentParser:
         epilog=_EPILOG,
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
-    p.add_argument(
-        "-V", "--version", action="version", version=f"%(prog)s {__version__}"
-    )
+    p.add_argument("-V", "--version", action="version", version=f"%(prog)s {__version__}")
     sub = p.add_subparsers(dest="command", required=True)
 
     s = sub.add_parser(
@@ -711,9 +710,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         if output_fmt == "json":
             print(json.dumps(report, indent=2, ensure_ascii=True))
         else:
-            _safe_print(
-                format_report(report, color=use_color, unicode_glyphs=unicode_ok)
-            )
+            _safe_print(format_report(report, color=use_color, unicode_glyphs=unicode_ok))
         return int(not report["match"])
     except (ImportError, OSError, ValueError, TypeError) as exc:
         _safe_print(f"toklatch: {_escape_visible(str(exc))}", stream=sys.stderr)

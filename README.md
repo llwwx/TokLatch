@@ -1,20 +1,40 @@
-# TokLatch
-
 <div align="center">
-  <img src="assets/banner.svg" width="100%" alt="TokLatch — Golden Snapshots and Token-Exact Chat Template Regression Checks">
+
+<img src="assets/banner.svg" width="960" alt="TokLatch · Catch the first token that changed.">
+
+**Compare rendered chat text and token IDs before changing a template or tokenizer.**
+
+<img src="assets/badges.svg" height="22" alt="TokLatch 0.1.2 · Python · stdlib · Ruff">
+
+**English** · [简体中文](README.zh-CN.md) · [CI](https://github.com/llwwx/TokLatch/actions/workflows/ci.yml) · [License](LICENSE)
+
+[Why TokLatch?](#why-toklatch) · [Quick start](#quick-start) · [Reading the result](#reading-the-result) · [Input, output and exit codes](#input-output-and-exit-codes) · [Release checks](#release-checks)
+
 </div>
 
-[![CI](https://github.com/llwwx/TokLatch/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/llwwx/TokLatch/actions/workflows/ci.yml) [![Package smoke](https://github.com/llwwx/TokLatch/actions/workflows/package-smoke.yml/badge.svg?branch=main)](https://github.com/llwwx/TokLatch/actions/workflows/package-smoke.yml) [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776ab.svg)](pyproject.toml) [![Zero core deps](https://img.shields.io/badge/core%20deps-0-009E73.svg)](pyproject.toml) [![0BSD](https://img.shields.io/badge/license-0BSD-blue.svg)](LICENSE)
+## Why TokLatch?
 
-**Protect the exact text and tokens fed into your language model with a reproducible regression gate.**
+In modern LLM stacks, **the prompt you write is rarely the exact sequence of tokens the model sees**. Between your application's `messages` array and the transformer forward pass sit Jinja `chat_template` blocks, tool-calling JSON serializers, special-token rules, and `add_generation_prompt` markers.
 
-**English** · [简体中文](README_zh.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [Issues](https://github.com/llwwx/TokLatch/issues)
+Silent prompt regressions slip in whenever you:
+- **Upgrade `transformers` or `tokenizers`** and subtle whitespace stripping (`{%- ... -%}`) or special-token splitting shifts token boundaries.
+- **Refactor a Jinja `chat_template`** and accidentally omit `<assistant>` generation markers on multi-turn or tool-use turns.
+- **Migrate across runtimes** (Hugging Face ↔ `vLLM` ↔ `llama.cpp` ↔ `SGLang`) and assume identical prompt serialization.
 
-A template refactor, tokenizer upgrade, or inference-runtime migration can silently alter a model's actual input. TokLatch checks rendered strings, ordered token IDs, and case digests without model weights or inference calls.
+End-to-end LLM evaluations are slow, stochastic, and GPU-bound. **TokLatch** catches exact prompt and tokenization drift on CPU without generation, offline, with deterministic exit codes built for CI.
 
-<img src="assets/terminal-demo.svg" width="100%" alt="Actual terminal demo showing a missing assistant generation marker">
+### Key Design Guarantees
 
-## Quickstart
+- **Zero-Dependency Core** — Snapshot comparison, validation, and colorized diff rendering use **100% Python standard library** (`Python >= 3.10`). Single-file module (`toklatch.py`), trivial to audit or vendor.
+- **Dual String + Token Pinpointing** — Text-only differences and token-only differences (e.g., special token added as raw string vs. dedicated token ID) are reported independently with zero-based offsets (`char[i]`, `token[i]`) and local context snippets.
+- **Cryptographic Input Lock (`case_id`)** — Every case records the canonical SHA-256 digest of its input (`name`, `messages`, optional `tools`, `add_generation_prompt`). Changed test inputs or missing cases fail loudly instead of producing false-green diffs.
+- **Offline & Immutable by Design** — Local Hugging Face capture enforces `local_files_only=True` and `trust_remote_code=False`. Output writers refuse to overwrite existing snapshots (`--out`), with **no auto-fix flag** that could silently bless a broken prompt.
+
+<p align="center">
+  <img src="assets/concept.svg" width="960" alt="One missing assistant marker changes the model input">
+</p>
+
+## Quick start
 
 Requires Python 3.10+. The comparison core uses only the standard library. Try the bundled synthetic snapshots:
 
@@ -42,27 +62,44 @@ toklatch inspect examples/reference.json --case tool_schema
 
 An identical comparison exits `0`. Add `--json` for a machine-readable report. Local Hugging Face capture is optional (see `.[hf]` integration below).
 
-## Why TokLatch?
-
-In modern LLM stacks, **the prompt you write is rarely the exact sequence of tokens the model sees**. Between your application's `messages` array and the transformer forward pass sit Jinja `chat_template` blocks, tool-calling JSON serializers, special-token rules, and `add_generation_prompt` markers.
-
-Silent prompt regressions slip in whenever you:
-- **Upgrade `transformers` or `tokenizers`** and subtle whitespace stripping (`{%- ... -%}`) or special-token splitting shifts token boundaries.
-- **Refactor a Jinja `chat_template`** and accidentally omit `<assistant>` generation markers on multi-turn or tool-use turns.
-- **Migrate across runtimes** (Hugging Face ↔ `vLLM` ↔ `llama.cpp` ↔ `SGLang`) and assume identical prompt serialization.
-
-End-to-end LLM evaluations are slow, stochastic, and GPU-bound. **TokLatch** catches exact prompt and tokenization drift on CPU without generation, offline, with deterministic exit codes built for CI.
-
 <p align="center">
-  <img src="assets/workflow.svg" alt="TokLatch Architecture Workflow" width="100%">
+  <img src="assets/demo.svg" width="960" alt="Snapshot comparison · generate">
 </p>
 
-### Key Design Guarantees
+## Reading the result
 
-- **Zero-Dependency Core** — Snapshot comparison, validation, and colorized diff rendering use **100% Python standard library** (`Python >= 3.10`). Single-file module (`toklatch.py`), trivial to audit or vendor.
-- **Dual String + Token Pinpointing** — Text-only differences and token-only differences (e.g., special token added as raw string vs. dedicated token ID) are reported independently with zero-based offsets (`char[i]`, `token[i]`) and local context snippets.
-- **Cryptographic Input Lock (`case_id`)** — Every case records the canonical SHA-256 digest of its input (`name`, `messages`, optional `tools`, `add_generation_prompt`). Changed test inputs or missing cases fail loudly instead of producing false-green diffs.
-- **Offline & Immutable by Design** — Local Hugging Face capture enforces `local_files_only=True` and `trust_remote_code=False`. Output writers refuse to overwrite existing snapshots (`--out`), with **no auto-fix flag** that could silently bless a broken prompt.
+First verify that both snapshots represent the same request. If `case_id` changes, the case has status `different_input` and the comparison skips text and token offsets.
+
+```python
+from toklatch import compare, load_json
+
+diff = compare(load_json("examples/reference.json"), load_json("examples/altered.json"))
+case = next(c for c in diff["cases"] if c["name"] == "generate")
+assert case["text_diff"]["index"] == 43
+assert case["token_diff"]["index"] == 7
+```
+
+After installing the package, this command can gate a CI job.
+
+```bash
+python -m unittest discover -s tests -p test_toklatch.py
+```
+
+## Input, output and exit codes
+
+| Item | Contract |
+| --- | --- |
+| `schema_version` | Integer `1`. A boolean or a decimal is invalid. |
+| `name` / `case_id` | Names are unique. Each input digest uses 64 lowercase hexadecimal characters. |
+| `token_ids` | A flat array of nonnegative integers. Ordering matters. |
+
+`0` exact match · `1` difference or missing case · `2` invalid input or destination.
+
+Selected fields from the example report
+
+```json
+{"schema_version": 1, "left": "reference", "right": "altered", "match": false}
+```
 
 ## Local tokenizer capture (optional)
 
@@ -134,19 +171,25 @@ for case in cases:
         tools=case.get("tools"),
         add_generation_prompt=case.get("add_generation_prompt", False),
     )
-    exported_rows.append({
-        "name": case["name"],
-        "case_id": toklatch.case_id(case),  # SHA-256 digest of the exact raw case dict
-        "text": rendered_text,
-        "token_ids": token_ids,             # Exact ordered list[int] of nonnegative token IDs
-    })
+    exported_rows.append(
+        {
+            "name": case["name"],
+            "case_id": toklatch.case_id(case),  # SHA-256 digest of the exact raw case dict
+            "text": rendered_text,
+            "token_ids": token_ids,  # Exact ordered list[int] of nonnegative token IDs
+        }
+    )
 
-snapshot = toklatch.validate_snapshot({
-    "schema_version": 1,
-    "label": "my-backend-v2",
-    "cases": exported_rows,
-})
-Path("backend_v2.json").write_text(json.dumps(snapshot, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+snapshot = toklatch.validate_snapshot(
+    {
+        "schema_version": 1,
+        "label": "my-backend-v2",
+        "cases": exported_rows,
+    }
+)
+Path("backend_v2.json").write_text(
+    json.dumps(snapshot, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+)
 ```
 
 > **Important Backend Rules**
@@ -167,8 +210,8 @@ jobs:
   verify-chat-snapshots:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: "3.12"
       - name: Compare candidate chat template snapshot against golden baseline
@@ -195,9 +238,18 @@ jobs:
 - **Adapter scope**: The built-in Hugging Face `capture` adapter targets text chat templates with JSON-compatible `tools`. Multimodal processors, non-standard custom keyword arguments, or proprietary hosted chat serializers should export `schema_version=1` snapshots directly from their real runtime.
 - **Prompt privacy**: Snapshots store full rendered prompt text and token IDs. **Never publish snapshots captured from sensitive or proprietary user conversations.** All bundled fixtures in `examples/` are 100% synthetic.
 
-## Verified Environment (`v0.1.0`)
+## Release checks
 
-Verified offline on Python 3.10–3.12 (stdlib core & `transformers==4.48.3`, `tokenizers==0.21.4`). This is the historical v0.1.0 environment. For current cross-platform and dependency checks, consult the live CI workflow; model weights are not required.
+Run from a fresh checkout in an isolated environment. See the [workflow](.github/workflows/ci.yml) for the full platform matrix.
+
+```bash
+python -m pip install ".[dev]" build "ruff==0.17.8" "transformers==4.57.6" "tokenizers==0.22.2"
+ruff check .
+ruff format --check .
+python -m unittest discover -s tests -v
+python -m build
+python tools/check_release.py dist
+```
 
 ## License
 
