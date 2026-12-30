@@ -16,6 +16,7 @@ __all__ = [
     "__version__",
     "capture",
     "case_id",
+    "check_budget",
     "compare",
     "first_difference",
     "format_report",
@@ -206,6 +207,96 @@ def compare(left: dict[str, Any], right: dict[str, Any]) -> dict[str, Any]:
         "match": all(r["status"] == "match" for r in rows),
         "cases": rows,
     }
+
+
+def check_budget(
+    snapshot: dict[str, Any],
+    *,
+    context: int,
+    reserve: int = 0,
+    baseline: dict[str, Any] | None = None,
+    max_growth: int | None = None,
+) -> dict[str, Any]:
+    """Audit per-case prompt length and optional growth without copying prompt content.
+
+    Headroom is signed and excludes the reserved response. A baseline adds
+    identity checks even when no growth limit is requested.
+    """
+    if type(context) is not int or context <= 0:
+        raise ValueError("context must be a positive integer")
+    if type(reserve) is not int or not 0 <= reserve <= context:
+        raise ValueError("reserve must be an integer between 0 and context")
+    if max_growth is not None:
+        if type(max_growth) is not int or max_growth < 0:
+            raise ValueError("max_growth must be a nonnegative integer")
+        if baseline is None:
+            raise ValueError("--max-growth requires --baseline")
+    current = {row["name"]: row for row in validate_snapshot(snapshot)["cases"]}
+    previous = (
+        {row["name"]: row for row in validate_snapshot(baseline)["cases"]}
+        if baseline is not None
+        else {}
+    )
+    limit = context - reserve
+    rows: list[dict[str, Any]] = []
+    for name in sorted(current.keys() | previous.keys()):
+        new, old = current.get(name), previous.get(name)
+        tokens = len(new["token_ids"]) if new is not None else None
+        remaining = limit - tokens if tokens is not None else None
+        growth: int | None = None
+        issues: list[str] = []
+        if remaining is not None and remaining < 0:
+            issues.append("context_overflow")
+        if new is None:
+            issues.append("missing_candidate")
+        elif baseline is not None:
+            if old is None:
+                issues.append("missing_baseline")
+            elif old["case_id"] != new["case_id"]:
+                issues.append("different_input")
+            else:
+                growth = len(new["token_ids"]) - len(old["token_ids"])
+                if max_growth is not None and growth > max_growth:
+                    issues.append("growth_exceeded")
+        rows.append(
+            {
+                "name": name,
+                "tokens": tokens,
+                "remaining": remaining,
+                "growth": growth,
+                "issues": issues,
+            }
+        )
+    return {
+        "schema_version": 1,
+        "context": context,
+        "reserve": reserve,
+        "prompt_limit": limit,
+        "max_growth": max_growth,
+        "compared": baseline is not None,
+        "passed": not any(row["issues"] for row in rows),
+        "cases": rows,
+    }
+
+
+def _format_budget(report: dict[str, Any]) -> str:
+    failed = [case for case in report["cases"] if case["issues"]]
+    status = "FAILED" if failed else "PASS"
+    lines = [
+        f"Token budget {status}  cases={len(report['cases'])}  failed={len(failed)}  "
+        f"prompt_limit={report['prompt_limit']}"
+    ]
+    for case in failed:
+        tokens = case["tokens"]
+        measured = f"tokens={tokens} remaining={case['remaining']}" if tokens is not None else ""
+        if case["growth"] is not None:
+            measured += f" growth={case['growth']:+d}"
+        if measured:
+            measured += " "
+        lines.append(
+            f"  {_escape_visible(case['name'])}: {measured}issues={','.join(case['issues'])}"
+        )
+    return "\n".join(lines)
 
 
 # ---------------------------------------------------------------------------
@@ -570,10 +661,11 @@ _EPILOG = """examples:
   toklatch compare examples/reference.json examples/altered.json
   toklatch compare examples/reference.json examples/altered.json --json
   toklatch inspect examples/reference.json --case generate
+  toklatch budget examples/reference.json --context 24 --reserve 4
 
 exit codes:
-  0  Snapshots match (or capture/inspect succeeded)
-  1  Regression detected (rendered text, token IDs, case_id, or case set differed)
+  0  Snapshots match, budget fits or capture/inspect succeeded
+  1  Regression detected, budget exceeded or baseline inputs differ
   2  Invalid input schema, missing file, or runtime error
 """
 
@@ -635,6 +727,15 @@ def _build_parser() -> argparse.ArgumentParser:
         default="auto",
         help="terminal color mode (default: auto)",
     )
+
+    budget = sub.add_parser("budget", help="check prompt headroom and optional growth limits")
+    budget.add_argument("snapshot", type=Path, help="candidate snapshot")
+    budget.add_argument("--context", type=int, required=True, help="total context size in tokens")
+    budget.add_argument("--reserve", type=int, default=0, help="tokens reserved for generation")
+    budget.add_argument("--baseline", type=Path, help="compare lengths for matching input cases")
+    budget.add_argument("--max-growth", type=int, help="maximum added tokens per baseline case")
+    budget.add_argument("--json", action="store_true", help="show counts for every case")
+    budget.add_argument("--out", type=Path, help="write a new JSON budget report")
 
     ins = sub.add_parser(
         "inspect",
@@ -698,6 +799,21 @@ def main(argv: Sequence[str] | None = None) -> int:
             )
             return 0
 
+        if args.command == "budget":
+            budget = check_budget(
+                load_json(args.snapshot),
+                context=args.context,
+                reserve=args.reserve,
+                baseline=load_json(args.baseline) if args.baseline else None,
+                max_growth=args.max_growth,
+            )
+            payload = json.dumps(budget, indent=2, ensure_ascii=True)
+            if args.out:
+                with args.out.open("x", encoding="utf-8") as dest:
+                    dest.write(payload + "\n")
+            _safe_print(payload if args.json else _format_budget(budget))
+            return int(not budget["passed"])
+
         # compare
         if args.out and args.out.exists():
             raise ValueError("refusing to overwrite diff report; choose a new --out")
@@ -712,7 +828,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         else:
             _safe_print(format_report(report, color=use_color, unicode_glyphs=unicode_ok))
         return int(not report["match"])
-    except (ImportError, OSError, ValueError, TypeError) as exc:
+    except (ImportError, OSError, ValueError, TypeError, RecursionError) as exc:
         _safe_print(f"toklatch: {_escape_visible(str(exc))}", stream=sys.stderr)
         return 2
 

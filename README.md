@@ -12,6 +12,19 @@
 
 </div>
 
+**One minute from a checkout** · Will each rendered tool request fit after leaving room for the answer? Run this Python 3.10+ check on a synthetic snapshot, without a model or tokenizer.
+
+```bash
+python toklatch.py budget examples/reference.json --context 24 --reserve 4
+```
+
+```text
+Token budget FAILED  cases=4  failed=1  prompt_limit=20
+  tool_schema: tokens=21 remaining=-1 issues=context_overflow
+```
+
+Exit `1` is intentional. With 4 tokens reserved, the 21-token tool prompt exceeds its 20-token limit by one. Counts apply to captured inputs only. Run `compare` separately for exact text and ID equality.
+
 ## Why TokLatch?
 
 In modern LLM stacks, **the prompt you write is rarely the exact sequence of tokens the model sees**. Between your application's `messages` array and the transformer forward pass sit Jinja `chat_template` blocks, tool-calling JSON serializers, special-token rules, and `add_generation_prompt` markers.
@@ -93,13 +106,25 @@ python -m unittest discover -s tests -p test_toklatch.py
 | `name` / `case_id` | Names are unique. Each input digest uses 64 lowercase hexadecimal characters. |
 | `token_ids` | A flat array of nonnegative integers. Ordering matters. |
 
-`0` exact match · `1` difference or missing case · `2` invalid input or destination.
+`0` success · `1` difference, missing case or exceeded budget · `2` invalid input or destination.
 
 Selected fields from the example report
 
 ```json
 {"schema_version": 1, "left": "reference", "right": "altered", "match": false}
 ```
+
+### Track growth after a template change
+
+```bash
+python toklatch.py budget examples/reference.json --context 32 --reserve 8 --baseline examples/altered.json --max-growth 0 --json
+```
+
+Restoring the generation marker adds one token each to `generate` and `multi_turn`. Both fit, but both exceed this zero-growth allowance. Each case gets its own limit. The Python API is `check_budget(snapshot, context=32, reserve=8, baseline=old, max_growth=0)`.
+
+- `remaining = context - reserve - tokens`. Zero fits. Context must be positive and reserve must lie between zero and context.
+- With a baseline, missing names or mismatched `case_id` values fail even without a growth limit. Only matched inputs get signed `growth`. A nonnegative `--max-growth` requires a baseline.
+- The terminal lists failures. `--json` and `--out NEW.json` include every case with counts and issues, omitting prompt text and token IDs. Case names remain visible. Account for any additional runtime tokens when choosing the reserve.
 
 ## Local tokenizer capture (optional)
 
@@ -134,14 +159,15 @@ python -m unittest discover -s tests -v
 | :--- | :--- | :--- |
 | `toklatch capture` | Render `cases.json` into a `v1` snapshot via a local HF tokenizer directory | `--tokenizer DIR`, `--cases FILE`, `--label STR`, `--out FILE`, `--template JINJA` |
 | `toklatch compare` | Compare `left` and `right` snapshots; fails if any case differs or is missing | `--format {pretty,json}`, `-j / --json`, `--out FILE`, `--color {auto,always,never}` |
+| `toklatch budget` | Check context headroom and optional per-case growth | `--context N`, `--reserve N`, `--baseline FILE`, `--max-growth N`, `--json`, `--out FILE` |
 | `toklatch inspect` | Display a tabular overview of a snapshot or inspect one case's full text & IDs | `--case NAME`, `--color {auto,always,never}` |
 
 ### Deterministic Exit Codes
 
 | Exit Code | Meaning | Typical CI Trigger |
 | :---: | :--- | :--- |
-| `0` | **Match / Success** | All case names, `case_id` digests, rendered `text`, and `token_ids` match identically (or `capture`/`inspect` completed). |
-| `1` | **Regression Detected** | Rendered string differed, `token_ids` differed, input `case_id` changed (`different_input`), or a case was missing on either side. |
+| `0` | **Match / Success** | All case names, `case_id` digests, rendered `text`, and `token_ids` match identically (or `budget`, `capture` or `inspect` succeeded). |
+| `1` | **Regression Detected** | Rendered string differed, `token_ids` differed, input `case_id` changed (`different_input`), a case was missing on either side or a token budget failed. |
 | `2` | **Usage / Schema Error** | Invalid JSON or schema version, malformed case/snapshot fields, missing input file, or `--out` destination already exists. |
 
 The terminal preserves exit codes on legacy encodings: unavailable characters are escaped, and control characters in labels/case names are displayed as visible escapes. JSON exports retain the original text and token IDs.

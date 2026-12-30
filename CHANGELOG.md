@@ -2,6 +2,11 @@
 
 All notable changes to **TokLatch** are documented in this file.
 
+
+## Unreleased
+
+- Add budget and check_budget() to measure prompt headroom after generation reserve, optionally enforcing per-case growth against a matching baseline. Reports omit prompt text and token IDs.
+
 ## [0.1.2] - 2026-12-20
 
 ### Fixed

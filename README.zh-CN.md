@@ -12,6 +12,19 @@
 
 </div>
 
+**一分钟核算上下文余量** · 工具调用的提示词渲染后，还能为回答留出多少空间？在仓库根目录用 Python 3.10+ 检查合成快照，无需模型和分词器。
+
+```bash
+python toklatch.py budget examples/reference.json --context 24 --reserve 4
+```
+
+```text
+Token budget FAILED  cases=4  failed=1  prompt_limit=20
+  tool_schema: tokens=21 remaining=-1 issues=context_overflow
+```
+
+预期退出 `1`。预留 4 个 Token 后可输入 20 个，工具用例实际需要 21 个，超出 1 个。这里只核算采集到的输入。检查文本和 ID 是否一致，另用 `compare`。
+
 ## 为什么需要 TokLatch？
 
 在大模型工程实践中，**你编写的 `messages` 字典并不是模型真正接收到的输入**。中间经过了 Jinja `chat_template` 渲染、工具调用 JSON Schema 序列化、特殊控制符切分以及 `add_generation_prompt` 拼接。
@@ -93,13 +106,25 @@ python -m unittest discover -s tests -p test_toklatch.py
 | `name` / `case_id` | 用例名唯一，输入摘要为 64 位小写十六进制字符串。 |
 | `token_ids` | 一维非负整数数组，顺序参与比较。 |
 
-`0` 完全相同 · `1` 存在差异或缺少用例 · `2` 输入无效或输出路径错误。
+`0` 成功 · `1` 存在差异、缺少用例或超出预算 · `2` 输入无效或输出路径错误。
 
 示例报告中的部分字段
 
 ```json
 {"schema_version": 1, "left": "reference", "right": "altered", "match": false}
 ```
+
+### 比较模板修改前后的长度
+
+```bash
+python toklatch.py budget examples/reference.json --context 32 --reserve 8 --baseline examples/altered.json --max-growth 0 --json
+```
+
+恢复生成标记后，`generate` 和 `multi_turn` 各增加 1 个 Token。两项都能放入上下文，但都超过了此例中允许增加 0 个的限制。每个用例独立判断。对应的 Python API 是 `check_budget(snapshot, context=32, reserve=8, baseline=old, max_growth=0)`。
+
+- `remaining = context - reserve - tokens`。余量为零时正好放下。上下文长度必须为正，预留量在零与上下文长度之间，含两端。
+- 传入基线后，即使没有限制增长，用例名缺失或 `case_id` 不一致仍会失败。仅同输入用例给出带符号的 `growth`。非负的 `--max-growth` 需要配合基线使用。
+- 终端仅列出失败用例。`--json` 和 `--out NEW.json` 会列出全部用例的计数和问题，省略提示词正文与 Token ID。用例名仍可见。选择预留量时，请自行计入运行环境额外附加的 Token。
 
 ## 本地 Tokenizer 采集（可选）
 
@@ -134,14 +159,15 @@ python -m unittest discover -s tests -v
 | :--- | :--- | :--- |
 | `toklatch capture` | 读取本地 HF Tokenizer 目录渲染测试用例并保存 `v1` 快照 | `--tokenizer DIR`, `--cases FILE`, `--label STR`, `--out FILE`, `--template JINJA` |
 | `toklatch compare` | 严格对比左右两份快照，存在任何差异或用例缺失时失败 | `--format {pretty,json}`, `-j / --json`, `--out FILE`, `--color {auto,always,never}` |
+| `toklatch budget` | 核算上下文余量，可限制逐用例长度增长 | `--context N`, `--reserve N`, `--baseline FILE`, `--max-growth N`, `--json`, `--out FILE` |
 | `toklatch inspect` | 在终端打印快照用例摘要表，或展开单条用例详情 | `--case NAME`, `--color {auto,always,never}` |
 
 ### 确定性退出码（Exit Codes）
 
 | 退出码 | 含义 | 触发条件 |
 | :---: | :--- | :--- |
-| `0` | **完全一致 / 执行成功** | 两侧用例集合、`case_id` 输入哈希、渲染字符串 `text` 与 `token_ids` 完全一致（或 `capture`/`inspect` 成功）。 |
-| `1` | **检出回归差异** | 任意用例出现文本差异、Token ID 差异、输入摘要不一致（`different_input`）或单侧缺失用例。 |
+| `0` | **完全一致 / 执行成功** | 两侧用例集合、`case_id` 输入哈希、渲染字符串 `text` 与 `token_ids` 完全一致（或 `budget`、`capture`、`inspect` 成功）。 |
+| `1` | **检出回归差异** | 任意用例出现文本差异、Token ID 差异、输入摘要不一致（`different_input`）、单侧缺失用例或超出 Token 预算。 |
 | `2` | **输入或运行错误** | JSON 格式/Schema 非法、输入文件不存在、分词器渲染报错，或 `--out` 目标文件已存在。 |
 
 旧式终端编码无法显示的字符会以转义形式输出，标签或用例名中的控制字符也会可见转义；终端显示不会影响退出码，JSON 导出保留原始文本和 Token ID。
