@@ -1,18 +1,18 @@
+<h1 align="center">TokLatch</h1>
+
 <div align="center">
-
-<img src="assets/banner.svg" width="960" alt="TokLatch · Catch the first token that changed.">
-
-**Compare rendered chat text and token IDs before changing a template or tokenizer.**
-
-<img src="assets/badges.svg" height="22" alt="TokLatch 0.1.2 · Python · stdlib · Ruff">
 
 **English** · [简体中文](README.zh-CN.md) · [CI](https://github.com/llwwx/TokLatch/actions/workflows/ci.yml) · [License](LICENSE)
 
-[Why TokLatch?](#why-toklatch) · [Quick start](#quick-start) · [Reading the result](#reading-the-result) · [Input, output and exit codes](#input-output-and-exit-codes) · [Release checks](#release-checks)
-
 </div>
 
-**One minute from a checkout** · Will each rendered tool request fit after leaving room for the answer? Run this Python 3.10+ check on a synthetic snapshot, without a model or tokenizer.
+<p align="center"><img src="assets/banner.svg" alt="The 21st prompt token enters the four positions reserved for the answer." width="960"></p>
+
+<p align="center"><strong>Count prompt tokens and catch exact changes to the text a model receives.</strong></p>
+
+<p align="center"><img src="assets/badges.svg" width="635" alt="TokLatch 0.1.2 · Python · stdlib · Ruff"></p>
+
+**One minute from a checkout** · Reserve four tokens for the reply and check all four saved prompts. Python 3.10+ reads the synthetic snapshot without loading a model or tokenizer.
 
 ```bash
 python toklatch.py budget examples/reference.json --context 24 --reserve 4
@@ -24,6 +24,8 @@ Token budget FAILED  cases=4  failed=1  prompt_limit=20
 ```
 
 Exit `1` is intentional. With 4 tokens reserved, the 21-token tool prompt exceeds its 20-token limit by one. Counts apply to captured inputs only. Run `compare` separately for exact text and ID equality.
+
+[Why TokLatch?](#why-toklatch) · [Quick start](#quick-start) · [Reading the result](#reading-the-result) · [Input, output and exit codes](#input-output-and-exit-codes) · [Release checks](#release-checks)
 
 ## Why TokLatch?
 
@@ -44,7 +46,7 @@ End-to-end LLM evaluations are slow, stochastic, and GPU-bound. **TokLatch** cat
 - **Offline & Immutable by Design** — Local Hugging Face capture enforces `local_files_only=True` and `trust_remote_code=False`. Output writers refuse to overwrite existing snapshots (`--out`), with **no auto-fix flag** that could silently bless a broken prompt.
 
 <p align="center">
-  <img src="assets/concept.svg" width="960" alt="One missing assistant marker changes the model input">
+  <img src="assets/concept.svg" width="960" alt="The reference ends in assistant ID 3, absent at index 7 in the altered sequence.">
 </p>
 
 ## Quick start
@@ -76,7 +78,7 @@ toklatch inspect examples/reference.json --case tool_schema
 An identical comparison exits `0`. Add `--json` for a machine-readable report. Local Hugging Face capture is optional (see `.[hf]` integration below).
 
 <p align="center">
-  <img src="assets/demo.svg" width="960" alt="Snapshot comparison · generate">
+  <img src="assets/demo.svg" width="960" alt="One prompt is over budget, two changed cases differ and all four self-comparisons pass.">
 </p>
 
 ## Reading the result

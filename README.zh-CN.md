@@ -1,18 +1,18 @@
+<h1 align="center">TokLatch</h1>
+
 <div align="center">
-
-<img src="assets/banner.zh-CN.svg" width="960" alt="TokLatch · 找出模板变动后第一个不同的词元。">
-
-**替换聊天模板或分词器前，逐项比较渲染文本和词元 ID。**
-
-<img src="assets/badges.zh-CN.svg" height="22" alt="TokLatch 0.1.2 · Python · 标准库 · Ruff">
 
 [English](README.md) · **简体中文** · [CI](https://github.com/llwwx/TokLatch/actions/workflows/ci.yml) · [许可](LICENSE)
 
-[为什么需要 TokLatch？](#为什么需要-toklatch) · [快速上手](#快速上手) · [解读结果](#解读结果) · [输入、输出与退出码](#输入输出与退出码) · [发布前验证](#发布前验证)
-
 </div>
 
-**一分钟核算上下文余量** · 工具调用的提示词渲染后，还能为回答留出多少空间？在仓库根目录用 Python 3.10+ 检查合成快照，无需模型和分词器。
+<p align="center"><img src="assets/banner.zh-CN.svg" alt="第 21 个输入 Token 占用了为回答预留的四个位置之一。" width="960"></p>
+
+<p align="center"><strong>核算提示词预算，定位模型输入的文本和 Token ID 变化。</strong></p>
+
+<p align="center"><img src="assets/badges.zh-CN.svg" width="566" alt="TokLatch 0.1.2 · Python · 标准库 · Ruff"></p>
+
+**一分钟核算上下文余量** · 为回答预留四个 Token，再检查保存的四个提示词。用 Python 3.10+ 读取合成快照，无需加载模型和分词器。
 
 ```bash
 python toklatch.py budget examples/reference.json --context 24 --reserve 4
@@ -24,6 +24,8 @@ Token budget FAILED  cases=4  failed=1  prompt_limit=20
 ```
 
 预期退出 `1`。预留 4 个 Token 后可输入 20 个，工具用例实际需要 21 个，超出 1 个。这里只核算采集到的输入。检查文本和 ID 是否一致，另用 `compare`。
+
+[为什么需要 TokLatch？](#为什么需要-toklatch) · [快速上手](#快速上手) · [解读结果](#解读结果) · [输入、输出与退出码](#输入输出与退出码) · [发布前验证](#发布前验证)
 
 ## 为什么需要 TokLatch？
 
@@ -44,7 +46,7 @@ TokLatch 在 CPU 上离线锁定**字符串 + Token ID** 双层精确一致性�
 - **离线安全与不可变输出**：本地 Hugging Face 采集强制启用 `local_files_only=True` 与 `trust_remote_code=False`（禁止加载远程自定义代码）；`--out` 拒绝覆盖已有快照，且不提供任何可能掩盖退化的自动修复（Auto-fix）选项。
 
 <p align="center">
-  <img src="assets/concept.zh-CN.svg" width="960" alt="少一个助手标记，模型输入随之改变">
+  <img src="assets/concept.zh-CN.svg" width="960" alt="参考序列末尾的助手标记 ID 为 3，新序列在索引 7 缺少它。">
 </p>
 
 ## 快速上手
@@ -76,7 +78,7 @@ toklatch inspect examples/reference.json --case tool_schema
 相同快照比较退出码为 `0`。若只需要机器可读结果，追加 `--json`。本地 Hugging Face 分词器采集需要可选的 `.[hf]` 扩展（见后文）。
 
 <p align="center">
-  <img src="assets/demo.zh-CN.svg" width="960" alt="快照比较 · generate 用例">
+  <img src="assets/demo.zh-CN.svg" width="960" alt="预算检查一例超限，模板比对两例不同，原始快照自比四例均相同。">
 </p>
 
 ## 解读结果
