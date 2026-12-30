@@ -27,20 +27,20 @@ Token budget FAILED  cases=4  failed=1  prompt_limit=20
 
 ## 为什么需要 TokLatch？
 
-在大模型工程实践中，**你编写的 `messages` 字典并不是模型真正接收到的输入**。中间经过了 Jinja `chat_template` 渲染、工具调用 JSON Schema 序列化、特殊控制符切分以及 `add_generation_prompt` 拼接。
+在大模型工程实践中，**`messages` 数组还要经过一系列处理才会成为模型输入**。中间经过了 Jinja `chat_template` 渲染、工具调用 JSON Schema 序列化、特殊控制符切分以及 `add_generation_prompt` 拼接。
 
 以下常见变更极易引入**静默提示词退化（Silent Prompt Regression）**且不会抛出任何异常：
 - **升级 `transformers` 或 `tokenizers` 版本**：空白符裁剪规则（`{%- ... -%}`）或特殊 Token 拆分行为发生细微变化。
 - **修改 Jinja 对话模板**：多轮对话或工具调用分支漏掉 `<assistant>` 生成起始标记、换行符或 `<end>` 闭合符。
 - **跨推理引擎迁移**（Hugging Face ↔ `vLLM` ↔ `llama.cpp` ↔ `SGLang`）：不同后端对同一套对话输入渲染出的实际字符或 Token ID 不一致。
 
-TokLatch 在 CPU 上离线锁定**字符串 + Token ID** 双层精确一致性，第一时间定位首个差异位置。
+TokLatch 在 CPU 上离线锁定**字符串 + Token ID** 双层精确一致性，逐项定位首个差异，无需生成模型输出，可通过确定的退出码接入 CI。
 
 ### 核心工程特性
 
 - **零依赖核心对比**：快照校验、差异定位与终端彩色树形报告 **100% 仅依赖 Python 3.10+ 标准库**，单文件实现（`toklatch.py`），易于审计与内嵌。
 - **文本与 Token 双层独立定位**：纯文本差异与纯 Token ID 差异（例如特殊标记被当作普通文本切分 vs. 单个特殊 Token）分别独立报告零基偏移（`char[i]`、`token[i]`）及上下文片段。
-- **SHA-256 输入防篡改锁（`case_id`）**：对每条原始测试用例计算规范化 JSON 的 SHA-256 摘要，严格拒绝缺失用例或测试输入被静默修改后的“假阳性通过”。
+- **跟踪输入（`case_id`）**：对原始用例（`name`、`messages`，以及可选的 `tools`、`add_generation_prompt`）计算规范化 JSON 的 SHA-256 摘要。摘要不一致或缺失用例都会导致对比失败。
 - **离线安全与不可变输出**：本地 Hugging Face 采集强制启用 `local_files_only=True` 与 `trust_remote_code=False`（禁止加载远程自定义代码）；`--out` 拒绝覆盖已有快照，且不提供任何可能掩盖退化的自动修复（Auto-fix）选项。
 
 <p align="center">
@@ -128,7 +128,7 @@ python toklatch.py budget examples/reference.json --context 32 --reserve 8 --bas
 
 ## 本地 Tokenizer 采集（可选）
 
-内置样例在本地合成极简 `WordLevel` 分词器词表，不下载任何模型文件、不访问网络：
+安装可选依赖后，合成的 `WordLevel` 分词器可离线运行，无需模型权重。请使用新的目录和快照路径。第 4 步有意返回退出码 `1`。若终端遇错即停，请单独执行第 5、6 步。
 
 ```bash
 python -m pip install ".[hf]"
@@ -157,8 +157,8 @@ python -m unittest discover -s tests -v
 
 | 子命令 | 功能说明 | 常用参数 |
 | :--- | :--- | :--- |
-| `toklatch capture` | 读取本地 HF Tokenizer 目录渲染测试用例并保存 `v1` 快照 | `--tokenizer DIR`, `--cases FILE`, `--label STR`, `--out FILE`, `--template JINJA` |
-| `toklatch compare` | 严格对比左右两份快照，存在任何差异或用例缺失时失败 | `--format {pretty,json}`, `-j / --json`, `--out FILE`, `--color {auto,always,never}` |
+| `toklatch capture` | 用本地 HF 分词器渲染 `cases.json` 中的用例并保存 `v1` 快照 | `--tokenizer DIR`, `--cases FILE`, `--label STR`, `--out FILE`, `--template JINJA` |
+| `toklatch compare` | 严格对比 `left` 和 `right` 两份快照，存在任何差异或用例缺失时失败 | `--format {pretty,json}`, `-j / --json`, `--out FILE`, `--color {auto,always,never}` |
 | `toklatch budget` | 核算上下文余量，可限制逐用例长度增长 | `--context N`, `--reserve N`, `--baseline FILE`, `--max-growth N`, `--json`, `--out FILE` |
 | `toklatch inspect` | 在终端打印快照用例摘要表，或展开单条用例详情 | `--case NAME`, `--color {auto,always,never}` |
 
@@ -168,54 +168,67 @@ python -m unittest discover -s tests -v
 | :---: | :--- | :--- |
 | `0` | **完全一致 / 执行成功** | 两侧用例集合、`case_id` 输入哈希、渲染字符串 `text` 与 `token_ids` 完全一致（或 `budget`、`capture`、`inspect` 成功）。 |
 | `1` | **检出回归差异** | 任意用例出现文本差异、Token ID 差异、输入摘要不一致（`different_input`）、单侧缺失用例或超出 Token 预算。 |
-| `2` | **输入或运行错误** | JSON 格式/Schema 非法、输入文件不存在、分词器渲染报错，或 `--out` 目标文件已存在。 |
+| `2` | **输入或运行错误** | JSON 格式、Schema 版本或用例与快照字段非法、输入文件不存在、分词器渲染报错，或 `--out` 目标文件已存在。 |
 
 旧式终端编码无法显示的字符会以转义形式输出，标签或用例名中的控制字符也会可见转义；终端显示不会影响退出码，JSON 导出保留原始文本和 Token ID。
 
-如需输出结构化 JSON 差异报告（与 [`examples/diff.json`](examples/diff.json) 格式完全一致），传入 `--json`：
+如需输出 `schema_version=1` 的结构化 JSON 差异报告（与 [`examples/diff.json`](examples/diff.json) 格式完全一致），传入 `--json`：
 
 ```bash
 toklatch compare examples/reference.json examples/altered.json --json
 ```
 
-## 接入其他推理后端
+## 其他推理后端与 Python 接口
 
-TokLatch **不绑定 Hugging Face**。你可以将 `vLLM`、`llama.cpp`、`SGLang` 或自研 C++/Rust 推理服务实际生成的提示词字符串和有序 Token ID 导出为 `schema_version=1` 的 JSON 快照：
+`vLLM`、`llama.cpp`、`SGLang`、`TensorRT-LLM` 和自研 C++/Rust 渲染器都能直接导出 `schema_version=1` 的快照。下例沿用前面本地采集步骤生成的 `tiny-tokenizer` 和 `old.json`。接入其他运行环境时，请替换分词器初始化和 `render_and_tokenize`，记录该环境的实际输出。
 
 ```python
 import json
 from pathlib import Path
+from transformers import AutoTokenizer
 import toklatch
 
-cases = toklatch.validate_cases(toklatch.load_json("examples/cases.json"))
+tokenizer = AutoTokenizer.from_pretrained(
+    "tiny-tokenizer", local_files_only=True, trust_remote_code=False
+)
 
+
+def render_and_tokenize(case):
+    options = {"add_generation_prompt": case.get("add_generation_prompt", False)}
+    if "tools" in case:
+        options["tools"] = case["tools"]
+    render = tokenizer.apply_chat_template
+    text = render(case["messages"], tokenize=False, **options)
+    ids = render(case["messages"], tokenize=True, **options)
+    return text, ids
+
+
+cases = toklatch.validate_cases(toklatch.load_json("examples/cases.json"))
 rows = []
 for case in cases:
-    # 调用你自己的推理后端记录真实渲染字符串与精确有序的 Token ID 列表
-    rendered_text, token_ids = my_backend.render_and_tokenize(
-        messages=case["messages"],
-        tools=case.get("tools"),
-        add_generation_prompt=case.get("add_generation_prompt", False),
-    )
-    rows.append(
-        {
-            "name": case["name"],
-            "case_id": toklatch.case_id(case),  # 锁定完全相同的原始 case 对象摘要
-            "text": rendered_text,
-            "token_ids": token_ids,
-        }
-    )
+    digest = toklatch.case_id(case)
+    text, ids = render_and_tokenize(case)
+    rows.append({"name": case["name"], "case_id": digest, "text": text, "token_ids": ids})
 
 snapshot = toklatch.validate_snapshot(
-    {
-        "schema_version": 1,
-        "label": "custom-backend",
-        "cases": rows,
-    }
+    {"schema_version": 1, "label": "my-backend-v2", "cases": rows}
 )
-Path("backend.json").write_text(
-    json.dumps(snapshot, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
-)
+with Path("backend_v2.json").open("x", encoding="utf-8") as out:
+    json.dump(snapshot, out, indent=2, ensure_ascii=False, allow_nan=False)
+    out.write("\n")
+```
+
+示例只会新建 `backend_v2.json`，再次运行请另选路径。下方先检查工具用例，再把全部四个用例与本地初始快照比较。
+
+```bash
+toklatch inspect backend_v2.json --case tool_schema
+toklatch compare old.json backend_v2.json --color never
+```
+
+比较结果的最后一行如下。两份快照的标签不同不影响判定。
+
+```text
+Result: PASSED · 4 passed (4 total)
 ```
 
 > **跨后端对比注意事项**
@@ -225,7 +238,7 @@ Path("backend.json").write_text(
 
 ## CI 持续集成门禁
 
-在 GitHub Actions 中无需安装任何第三方依赖即可作为 PR 门禁运行：
+此项比较仅需安装 Python 的 CPU 运行器。请提交自己的 `snapshots/golden.json` 和 `snapshots/candidate.json`，或在比较步骤之前生成它们。
 
 ```yaml
 # .github/workflows/prompt-check.yml
@@ -244,18 +257,22 @@ jobs:
         run: python toklatch.py compare snapshots/golden.json snapshots/candidate.json
 ```
 
-## 快照格式（Schema v1）
+## 快照格式（`v1`）
 
-| 字段 | 约束 |
-|---|---|
-| `schema_version` | 整数 `1`，不允许布尔值 |
-| `label` | 快照版本标签 |
-| `cases[].name` | 唯一用例名 |
-| `cases[].case_id` | 原始用例的规范化 SHA-256 摘要 |
-| `cases[].text` | 实际渲染字符串 |
-| `cases[].token_ids` | 非负整数的一维 Token ID 序列，不允许布尔值 |
+| 对象 | 字段 | 类型 | 约束 |
+| :--- | :--- | :--- | :--- |
+| **输入用例**（`cases.json`） | `name` | `str` | 非空且唯一的用例名 |
+| | `messages` | `list[dict]` | 非空消息数组，每条消息须含字符串类型的 `"role"` |
+| | `tools`（可选） | `list[dict]` | 工具定义的 JSON 对象数组 |
+| | `add_generation_prompt`（可选） | `bool` | 省略时渲染默认使用 `false` |
+| **快照**（`*.json`） | `schema_version` | `int` | 必须为整数 `1` |
+| | `label` | `str` | 可读标签，例如 `"reference"` 或 `"pr-108"` |
+| | `cases[].name` | `str` | `cases` 数组非空，用例名非空且唯一 |
+| | `cases[].case_id` | `str` | 用例规范化 JSON 的 SHA-256 摘要，用 64 位小写十六进制表示 |
+| | `cases[].text` | `str` | 实际渲染的提示词字符串 |
+| | `cases[].token_ids` | `list[int]` | 非负整数的一维序列，拒绝布尔值（`bool`） |
 
-完整样例：[输入用例](examples/cases.json) · [基线快照](examples/reference.json) · [差异报告](examples/diff.json)。
+[输入用例](examples/cases.json) · [基线快照](examples/reference.json) · [差异报告](examples/diff.json)
 
 ## 能力边界与注意事项
 

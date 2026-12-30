@@ -31,7 +31,7 @@ In modern LLM stacks, **the prompt you write is rarely the exact sequence of tok
 
 Silent prompt regressions slip in whenever you:
 - **Upgrade `transformers` or `tokenizers`** and subtle whitespace stripping (`{%- ... -%}`) or special-token splitting shifts token boundaries.
-- **Refactor a Jinja `chat_template`** and accidentally omit `<assistant>` generation markers on multi-turn or tool-use turns.
+- **Refactor a Jinja `chat_template`** and accidentally omit a newline, an `<assistant>` generation marker or an `<end>` delimiter on multi-turn or tool-use turns.
 - **Migrate across runtimes** (Hugging Face ↔ `vLLM` ↔ `llama.cpp` ↔ `SGLang`) and assume identical prompt serialization.
 
 End-to-end LLM evaluations are slow, stochastic, and GPU-bound. **TokLatch** catches exact prompt and tokenization drift on CPU without generation, offline, with deterministic exit codes built for CI.
@@ -40,7 +40,7 @@ End-to-end LLM evaluations are slow, stochastic, and GPU-bound. **TokLatch** cat
 
 - **Zero-Dependency Core** — Snapshot comparison, validation, and colorized diff rendering use **100% Python standard library** (`Python >= 3.10`). Single-file module (`toklatch.py`), trivial to audit or vendor.
 - **Dual String + Token Pinpointing** — Text-only differences and token-only differences (e.g., special token added as raw string vs. dedicated token ID) are reported independently with zero-based offsets (`char[i]`, `token[i]`) and local context snippets.
-- **Cryptographic Input Lock (`case_id`)** — Every case records the canonical SHA-256 digest of its input (`name`, `messages`, optional `tools`, `add_generation_prompt`). Changed test inputs or missing cases fail loudly instead of producing false-green diffs.
+- **Track the input (`case_id`)** — Every case records the canonical SHA-256 digest of its input (`name`, `messages`, optional `tools`, `add_generation_prompt`). Changed test inputs or missing cases fail loudly instead of producing false-green diffs.
 - **Offline & Immutable by Design** — Local Hugging Face capture enforces `local_files_only=True` and `trust_remote_code=False`. Output writers refuse to overwrite existing snapshots (`--out`), with **no auto-fix flag** that could silently bless a broken prompt.
 
 <p align="center">
@@ -128,7 +128,7 @@ Restoring the generation marker adds one token each to `generate` and `multi_tur
 
 ## Local tokenizer capture (optional)
 
-Build the included offline toy tokenizer (purely local synthetic vocabulary—no model weights, no network calls), capture baseline vs. altered Jinja templates, and run the diff gate:
+After installing the optional dependencies, the synthetic `WordLevel` tokenizer runs offline without model weights. Use a fresh directory name and new snapshot paths. The comparison at step 4 intentionally exits `1`. Run steps 5 and 6 separately if your shell stops on errors.
 
 ```bash
 python -m pip install ".[hf]"
@@ -168,11 +168,11 @@ python -m unittest discover -s tests -v
 | :---: | :--- | :--- |
 | `0` | **Match / Success** | All case names, `case_id` digests, rendered `text`, and `token_ids` match identically (or `budget`, `capture` or `inspect` succeeded). |
 | `1` | **Regression Detected** | Rendered string differed, `token_ids` differed, input `case_id` changed (`different_input`), a case was missing on either side or a token budget failed. |
-| `2` | **Usage / Schema Error** | Invalid JSON or schema version, malformed case/snapshot fields, missing input file, or `--out` destination already exists. |
+| `2` | **Usage / Schema Error** | Invalid JSON or schema version, malformed case/snapshot fields, missing input file, tokenizer rendering error, or `--out` destination already exists. |
 
 The terminal preserves exit codes on legacy encodings: unavailable characters are escaped, and control characters in labels/case names are displayed as visible escapes. JSON exports retain the original text and token IDs.
 
-Emit machine-readable diff JSON (`schema_version=1`, matching [`examples/diff.json`](examples/diff.json)) for downstream tooling with `--json`:
+Emit machine-readable diff JSON (`schema_version=1`, matching [`examples/diff.json`](examples/diff.json)) for downstream tooling with `--json`.
 
 ```bash
 toklatch compare examples/reference.json examples/altered.json --json
@@ -180,42 +180,55 @@ toklatch compare examples/reference.json examples/altered.json --json
 
 ## Other Backends & Python API
 
-TokLatch is **not** coupled to Hugging Face. Any inference backend (`vLLM`, `llama.cpp`, `SGLang`, `TensorRT-LLM`, or an internal C++/Rust prompt renderer) can export a `schema_version=1` JSON snapshot and use `toklatch compare` as an exact regression gate:
+A `vLLM`, `llama.cpp`, `SGLang`, `TensorRT-LLM` or in-house C++/Rust renderer can export a `schema_version=1` snapshot directly. This runnable adapter reuses `tiny-tokenizer` and `old.json` from the local capture above. For another runtime, replace the tokenizer setup and `render_and_tokenize` with its real output.
 
 ```python
 import json
 from pathlib import Path
+from transformers import AutoTokenizer
 import toklatch
 
-cases = toklatch.validate_cases(toklatch.load_json("examples/cases.json"))
+tokenizer = AutoTokenizer.from_pretrained(
+    "tiny-tokenizer", local_files_only=True, trust_remote_code=False
+)
 
-exported_rows = []
+
+def render_and_tokenize(case):
+    options = {"add_generation_prompt": case.get("add_generation_prompt", False)}
+    if "tools" in case:
+        options["tools"] = case["tools"]
+    render = tokenizer.apply_chat_template
+    text = render(case["messages"], tokenize=False, **options)
+    ids = render(case["messages"], tokenize=True, **options)
+    return text, ids
+
+
+cases = toklatch.validate_cases(toklatch.load_json("examples/cases.json"))
+rows = []
 for case in cases:
-    # Replace with your own backend's actual prompt formatter & tokenizer
-    rendered_text, token_ids = my_backend.render_and_tokenize(
-        messages=case["messages"],
-        tools=case.get("tools"),
-        add_generation_prompt=case.get("add_generation_prompt", False),
-    )
-    exported_rows.append(
-        {
-            "name": case["name"],
-            "case_id": toklatch.case_id(case),  # SHA-256 digest of the exact raw case dict
-            "text": rendered_text,
-            "token_ids": token_ids,  # Exact ordered list[int] of nonnegative token IDs
-        }
-    )
+    digest = toklatch.case_id(case)
+    text, ids = render_and_tokenize(case)
+    rows.append({"name": case["name"], "case_id": digest, "text": text, "token_ids": ids})
 
 snapshot = toklatch.validate_snapshot(
-    {
-        "schema_version": 1,
-        "label": "my-backend-v2",
-        "cases": exported_rows,
-    }
+    {"schema_version": 1, "label": "my-backend-v2", "cases": rows}
 )
-Path("backend_v2.json").write_text(
-    json.dumps(snapshot, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
-)
+with Path("backend_v2.json").open("x", encoding="utf-8") as out:
+    json.dump(snapshot, out, indent=2, ensure_ascii=False, allow_nan=False)
+    out.write("\n")
+```
+
+The example creates `backend_v2.json` once. Choose a new path for another run. Inspect the tool case and compare all four cases to the original local capture.
+
+```bash
+toklatch inspect backend_v2.json --case tool_schema
+toklatch compare old.json backend_v2.json --color never
+```
+
+The final line of the comparison is shown below. The snapshot labels differ, which is allowed.
+
+```text
+Result: PASSED · 4 passed (4 total)
 ```
 
 > **Important Backend Rules**
@@ -225,7 +238,7 @@ Path("backend_v2.json").write_text(
 
 ## CI Integration
 
-Gate pull requests in GitHub Actions with zero GPU runners and zero external dependencies:
+A CPU runner with Python is sufficient for this comparison. Commit your own `snapshots/golden.json` and `snapshots/candidate.json` or generate them before the comparison step.
 
 ```yaml
 # .github/workflows/prompt-check.yml
@@ -254,9 +267,12 @@ jobs:
 | | `add_generation_prompt` *(optional)* | `bool` | Defaults to `false` when omitted |
 | **Snapshot** (`*.json`) | `schema_version` | `int` | Must equal `1` |
 | | `label` | `str` | Human-readable snapshot tag (e.g. `"reference"`, `"pr-108"`) |
+| | `cases[].name` | `str` | Unique, non-empty name in a non-empty `cases` array |
 | | `cases[].case_id` | `str` | 64-char lowercase hex SHA-256 of canonical input case JSON |
 | | `cases[].text` | `str` | Exact rendered prompt string |
 | | `cases[].token_ids` | `list[int]` | Flat list of non-negative integers (`bool` strictly rejected) |
+
+[Input cases](examples/cases.json) · [Reference snapshot](examples/reference.json) · [Diff report](examples/diff.json)
 
 ## Limitations & Scope
 
